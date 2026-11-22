@@ -11,14 +11,17 @@ const steps = [
   {
     title: "Discover",
     text: "Browse meals shared by cooks from around the world.",
+    href: "/meals",
   },
   {
-    title: "Share",
+    title: "Create",
     text: "Post a recipe you love so others can cook it too.",
+    href: "/meals/create",
   },
   {
     title: "Connect",
     text: "Meet people who are chasing the same flavors.",
+    href: "/community",
   },
 ];
 
@@ -60,15 +63,17 @@ export default function Home() {
         <ol className="grid gap-12 md:grid-cols-3 md:gap-8">
           {steps.map((step, index) => (
             <li key={step.title} className="text-center">
-              <span className="mb-4 block font-display text-3xl leading-none font-bold text-[#ffc905]">
-                {index + 1}
-              </span>
-              <h3 className="mb-2 font-display text-lg font-bold text-white">
-                {step.title}
-              </h3>
-              <p className="mx-auto mb-0 max-w-72 text-sm leading-relaxed text-[#c9c2b8]">
-                {step.text}
-              </p>
+              <Link href={step.href} className="block no-underline">
+                <span className="mb-4 block font-display text-3xl leading-none font-bold text-[#ffc905]">
+                  {index + 1}
+                </span>
+                <h3 className="mb-2 font-display text-lg font-bold text-white">
+                  {step.title}
+                </h3>
+                <p className="mx-auto mb-0 max-w-72 text-sm leading-relaxed text-[#c9c2b8]">
+                  {step.text}
+                </p>
+              </Link>
             </li>
           ))}
         </ol>

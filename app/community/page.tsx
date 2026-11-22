@@ -14,7 +14,8 @@ const perks = [
   {
     icon: mealIcon,
     alt: "A delicious meal",
-    text: "Share & discover food from all over the world",
+    text: "Share and discover food from all over the world",
+    href: "/meals",
   },
   {
     icon: communityIcon,

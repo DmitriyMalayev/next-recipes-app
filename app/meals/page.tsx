@@ -36,7 +36,7 @@ function MealCard({ meal }: { meal: Meal }) {
             href={`/meals/${meal.slug}`}
             className="inline-block rounded-lg bg-linear-to-r from-[#f9572a] to-[#ff9b05] px-4 py-2 font-bold text-white no-underline transition hover:from-[#fd4715] hover:to-[#f9b241] hover:shadow-[0_0_12px_rgba(242,100,18,0.8)]"
           >
-            View Details
+            View Recipe
           </Link>
         </div>
       </div>
@@ -56,10 +56,10 @@ export default function MealsPage() {
           Choose your favorite recipe and cook it yourself. It is easy and fun!
         </p>
         <Link
-          href="/meals/share"
+          href="/meals/create"
           className="inline-block rounded-full bg-[#f9572a] px-5 py-2.5 font-semibold text-[#ffc905] no-underline transition hover:bg-[#fd4715] hover:text-white focus-visible:text-white"
         >
-          Share Your Favorite Recipe
+          Add a Recipe
         </Link>
       </header>
       <ul className="m-0 grid list-none grid-cols-1 gap-8 p-0 sm:grid-cols-2 lg:grid-cols-3">

@@ -75,12 +75,23 @@ async function MealDetails({ params }: { params: Promise<{ slug: string }> }) {
         </header>
         <p className="m-0 px-6 pt-6">{meal.summary}</p>
         <h2 className="m-0 px-6 pt-6 font-display text-2xl font-bold text-white">
+          Ingredients
+        </h2>
+        <p className="m-0 px-6 pt-2 whitespace-pre-line">{meal.ingredients}</p>
+        <p className="m-0 px-6 pt-4 text-sm text-[#cfa69b]">{meal.tags}</p>
+        <h2 className="m-0 px-6 pt-6 font-display text-2xl font-bold text-white">
           Instructions
         </h2>
         <p className="m-0 px-6 pt-2 pb-6 whitespace-pre-line">
           {meal.instructions}
         </p>
       </article>
+      <Link
+        href={`/meals/share/${meal.slug}`}
+        className="mt-8 mr-6 inline-block font-semibold text-[#ffc905] no-underline hover:text-[#f9572a]"
+      >
+        Share this meal
+      </Link>
       <Link
         href="/meals"
         className="mt-8 inline-block font-semibold text-[#ffc905] no-underline hover:text-[#f9572a]"

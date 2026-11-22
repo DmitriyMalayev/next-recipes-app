@@ -69,7 +69,7 @@ export default function Header() {
               </NavLink>
             </li>
             <li>
-              <NavLink href="/meals/share">
+              <NavLink href="/meals/create">
                 <Image
                   src={shareImage.src}
                   alt=""
@@ -78,7 +78,7 @@ export default function Header() {
                   loading="eager"
                   className={navIconClassName}
                 />
-                Share Meal
+                Create Meal
               </NavLink>
             </li>
             <li>

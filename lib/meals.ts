@@ -5,6 +5,11 @@ const db = sql(path.join(process.cwd(), "data/meals.db"));
 
 const getAllMeals = db.prepare("SELECT * FROM meals");
 const getMealBySlug = db.prepare("SELECT * FROM meals WHERE slug = ?");
+
+const insertMeal = db.prepare(
+  "INSERT INTO meals (slug, title, image, summary, instructions, creator, creator_email, tags, ingredients) VALUES (@slug, @title, @image, @summary, @instructions, @creator, @creator_email, @tags, @ingredients)",
+);
+
 export type Meal = {
   slug: string;
   title: string;
@@ -13,6 +18,10 @@ export type Meal = {
   instructions: string;
   creator: string;
   creator_email: string;
+  tags: string;
+  ingredients: string;
+  created_at: string;
+  updated_at: string;
 };
 
 export function getMeals(): Meal[] {
@@ -20,4 +29,7 @@ export function getMeals(): Meal[] {
 }
 export function getMealDetails(slug: string): Meal | undefined {
   return getMealBySlug.get(slug) as Meal | undefined;
+}
+export function createMeal(meal: Meal): void {
+  insertMeal.run(meal);
 }

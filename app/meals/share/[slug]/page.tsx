@@ -53,7 +53,7 @@ async function ShareMeal({ params }: { params: Promise<{ slug: string }> }) {
       <p className="mt-4 text-[#ddd6cb]">{recipePath}</p>
       <CopyLink url={recipePath} />
       <Link
-        href={recipePath}
+        href="/meals"
         className="mt-8 block font-semibold text-[#ffc905] no-underline hover:text-[#f9572a]"
       >
         Back to meals

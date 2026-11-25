@@ -8,6 +8,33 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { validateMealFields } from "./validation";
 
+const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+
+function imageExtension(bytes: Uint8Array): ".jpg" | ".png" | null {
+  if (
+    bytes.length >= 3 &&
+    bytes[0] === 0xff &&
+    bytes[1] === 0xd8 &&
+    bytes[2] === 0xff
+  ) {
+    return ".jpg";
+  }
+  if (
+    bytes.length >= 8 &&
+    bytes[0] === 0x89 &&
+    bytes[1] === 0x50 &&
+    bytes[2] === 0x4e &&
+    bytes[3] === 0x47 &&
+    bytes[4] === 0x0d &&
+    bytes[5] === 0x0a &&
+    bytes[6] === 0x1a &&
+    bytes[7] === 0x0a
+  ) {
+    return ".png";
+  }
+  return null;
+}
+
 function uniqueSlug(title: string) {
   const base = slugify(title, { lower: true, strict: true });
   if (!base) {
@@ -17,11 +44,11 @@ function uniqueSlug(title: string) {
   let slug = base;
   let suffix = 2;
   while (getMealDetails(slug)) {
-    slug = `${base}-${suffix}`;
-    suffix += 1;
     if (suffix > 100) {
       return null;
     }
+    slug = `${base}-${suffix}`;
+    suffix += 1;
   }
 
   return slug;
@@ -39,38 +66,58 @@ export async function createMealAction(formData: FormData) {
     tags: String(formData.get("tags") ?? ""),
   });
 
-  if (!(image instanceof File) || !image.size) {
-    return {
-      success: false,
-      message: "Invalid image please upload a valid image",
-    };
-  }
   if (!fields.ok) {
     return {
       success: false,
       message: fields.message,
+      field: fields.field,
     };
   }
-
-  const { title, summary, instructions, ingredients, creator, creatorEmail, tags } =
-    fields;
-  const fileName = `${Date.now()}${path.extname(image.name) || ".jpg"}`;
+  if (!(image instanceof File) || !image.size || image.size > MAX_IMAGE_BYTES) {
+    return {
+      success: false,
+      message: "Invalid image please upload a valid image",
+      field: "image",
+    };
+  }
+  const {
+    title,
+    summary,
+    instructions,
+    ingredients,
+    creator,
+    creatorEmail,
+    tags,
+  } = fields;
   const uploadDir = path.join(process.cwd(), "public", "uploads");
+  let fileName = "";
   let wroteFile = false;
 
   try {
+    const bytes = new Uint8Array(await image.arrayBuffer());
+    const extension = imageExtension(bytes);
+    if (!extension || bytes.length > MAX_IMAGE_BYTES) {
+      return {
+        success: false,
+        message: "Invalid image please upload a valid image",
+        field: "image",
+      };
+    }
+
     const slug = uniqueSlug(title);
     if (!slug) {
       return {
         success: false,
         message: "Use a title with letters or numbers.",
+        field: "title",
       };
     }
 
+    fileName = `${Date.now()}${extension}`;
     await fs.mkdir(uploadDir, { recursive: true });
     await fs.writeFile(
       `${uploadDir}${path.sep}${fileName}`,
-      Buffer.from(await image.arrayBuffer()),
+      Buffer.from(bytes),
     );
     wroteFile = true;
     const imageUrl = `/uploads/${fileName}`;
@@ -99,6 +146,7 @@ export async function createMealAction(formData: FormData) {
     return {
       success: false,
       message: "Failed to create the recipe. Please try again.",
+      field: undefined,
     };
   }
   revalidatePath("/meals");

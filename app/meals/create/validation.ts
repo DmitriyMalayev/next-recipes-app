@@ -1,91 +1,66 @@
-export type MealFieldInput = {
-  title: string;
-  summary: string;
-  instructions: string;
-  ingredients: string;
-  creator: string;
-  creatorEmail: string;
-  tags: string;
-};
+import * as z from "zod";
 
-export type MealFieldValues = {
-  title: string;
-  summary: string;
-  instructions: string;
-  ingredients: string;
-  creator: string;
-  creatorEmail: string;
-  tags: string;
-};
+const fieldOrder = [
+  "title",
+  "summary",
+  "creator",
+  "creatorEmail",
+  "ingredients",
+  "instructions",
+  "tags",
+] as const;
+
+function requiredText(message: string) {
+  return z.string({ error: message }).trim().min(1, message);
+}
+
+export const mealFieldsSchema = z.object({
+  title: requiredText("Title is required"),
+  summary: requiredText("Summary is required"),
+  creator: requiredText("Creator is required"),
+  creatorEmail: requiredText("Creator email is required").pipe(
+    z.email("Please enter a valid email."),
+  ),
+  ingredients: requiredText("Ingredients are required"),
+  instructions: requiredText("Instructions are required"),
+  tags: z
+    .string({ error: "Please enter at least one tag." })
+    .overwrite((value) =>
+      value
+        .split(",")
+        .map((tag) => tag.trim())
+        .filter((tag) => tag.length > 0)
+        .join(", "),
+    )
+    .min(1, "Please enter at least one tag."),
+});
+
+export type MealFieldInput = z.input<typeof mealFieldsSchema>;
+export type MealFieldValues = z.output<typeof mealFieldsSchema>;
 
 export type MealFieldResult =
-  | { ok: false; message: string }
+  | { ok: false; message: string; field?: string }
   | ({ ok: true } & MealFieldValues);
 
-function requiredText(value: string, message: string) {
-  const text = value.trim();
-  if (!text) {
-    return { ok: false as const, message };
+function firstIssue(error: z.ZodError) {
+  const root = error.issues.find((item) => item.path.length === 0);
+  if (root) {
+    return { message: root.message };
   }
-  return { ok: true as const, text };
+  for (const field of fieldOrder) {
+    const issue = error.issues.find((item) => item.path[0] === field);
+    if (issue) {
+      return { message: issue.message, field };
+    }
+  }
+  return { message: "Check the form and try again." };
 }
 
 export function validateMealFields(fields: MealFieldInput): MealFieldResult {
-  const title = requiredText(fields.title, "Please enter a title.");
-  if (!title.ok) {
-    return title;
+  const parsed = mealFieldsSchema.safeParse(fields);
+  if (!parsed.success) {
+    const issue = firstIssue(parsed.error);
+    return { ok: false, message: issue.message, field: issue.field };
   }
-
-  const summary = requiredText(fields.summary, "Please enter a summary.");
-  if (!summary.ok) {
-    return summary;
-  }
-
-  const creator = requiredText(fields.creator, "Please enter your name.");
-  if (!creator.ok) {
-    return creator;
-  }
-
-  const creatorEmail = requiredText(
-    fields.creatorEmail,
-    "Please enter your email.",
-  );
-  if (!creatorEmail.ok) {
-    return creatorEmail;
-  }
-
-  const ingredients = requiredText(
-    fields.ingredients,
-    "Please enter the ingredients.",
-  );
-  if (!ingredients.ok) {
-    return ingredients;
-  }
-
-  const instructions = requiredText(
-    fields.instructions,
-    "Please enter the instructions.",
-  );
-  if (!instructions.ok) {
-    return instructions;
-  }
-
-  const tags = fields.tags
-    .split(",")
-    .map((tag) => tag.trim())
-    .filter(Boolean);
-  if (tags.length === 0) {
-    return { ok: false, message: "Please enter at least one tag." };
-  }
-
-  return {
-    ok: true,
-    title: title.text,
-    summary: summary.text,
-    instructions: instructions.text,
-    ingredients: ingredients.text,
-    creator: creator.text,
-    creatorEmail: creatorEmail.text,
-    tags: tags.join(", "),
-  };
+  return { ok: true, ...parsed.data };
 }

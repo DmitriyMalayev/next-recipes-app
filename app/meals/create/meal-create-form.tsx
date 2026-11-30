@@ -107,7 +107,10 @@ export default function MealCreateForm() {
     confirmedViewRef.current = null;
     setCroppedFile(null);
     replaceCroppedPreview(null);
-    showError("The crop changed. Click Use crop again.", "image");
+    showError(
+      "The crop changed. The original photo will be used unless you click Use crop again.",
+      "image",
+    );
   }
 
   function handleCropChange(nextCrop: { x: number; y: number }) {
@@ -145,7 +148,6 @@ export default function MealCreateForm() {
 
   function handleImageChange(event: React.ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
-    event.target.value = "";
     if (!file) {
       return;
     }
@@ -236,28 +238,24 @@ export default function MealCreateForm() {
 
   const handleSubmit = async (event: React.SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
-    clearError(); 
+    clearError();
     if (isSubmitting) {
       return;
     }
-    const formData = new FormData(event.currentTarget); // we pass in event.currentTarget to get the form data that was submitted for example title, summary, ingredients, instructions, creator, creatorEmail, tags, image. 
-    const fields = validateMealFields( 
+    const formData = new FormData(event.currentTarget);
+    const fields = validateMealFields(
       mealFieldInput(formData, withPendingTag(tags, tagDraft)),
     );
-    
+
     if (!fields.ok) {
       setErrorField(fields.field ?? null);
       setError(fields.message);
       return;
     }
-    if (!croppedFile) {
+    const uploaded = formData.get("image");
+    if (!(uploaded instanceof File) || uploaded.size === 0) {
       setErrorField("image");
-
-      setError(
-        imageSrc
-          ? "Click Use crop before adding the recipe."
-          : "Choose a photo and click Use crop before adding the recipe.",
-      );
+      setError("Choose a photo before adding the recipe.");
       return;
     }
     formData.set("title", fields.title);
@@ -267,7 +265,9 @@ export default function MealCreateForm() {
     formData.set("creator", fields.creator);
     formData.set("creator_email", fields.creatorEmail);
     formData.set("tags", fields.tags);
-    formData.set("image", croppedFile);
+    if (croppedFile) {
+      formData.set("image", croppedFile);
+    }
     setIsSubmitting(true);
     try {
       const result = await createMealAction(formData);
@@ -305,6 +305,7 @@ export default function MealCreateForm() {
           </label>
           <input
             id="image"
+            name="image"
             type="file"
             accept="image/png, image/jpeg"
             aria-invalid={errorField === "image"}

@@ -1,5 +1,7 @@
 import path from "node:path";
 import sql from "better-sqlite3";
+import { notFound } from "next/navigation";
+import { Metadata } from "next";
 
 const db = sql(path.join(process.cwd(), "data/meals.db"));
 
@@ -32,4 +34,14 @@ export function getMealDetails(slug: string): Meal | undefined {
 }
 export function createMeal(meal: Meal): void {
   insertMeal.run(meal);
+}
+
+export function requireMeal(slug: string): Meal {
+  const meal = getMealDetails(slug);
+  if (!meal) notFound();
+  return meal;
+}
+export function getMealMetadata(slug: string): Promise<Metadata> {
+  const meal = requireMeal(slug);
+  return Promise.resolve({ title: meal.title, description: meal.summary });
 }

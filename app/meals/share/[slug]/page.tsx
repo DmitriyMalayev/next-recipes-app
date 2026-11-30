@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
-import { getMealDetails } from "@/lib/meals";
+import { getMealMetadata, requireMeal } from "@/lib/meals";
 import { Suspense } from "react";
 import Link from "next/link";
 import CopyLink from "../copy-link";
@@ -11,16 +10,7 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const meal = getMealDetails(slug);
-
-  if (!meal) {
-    notFound();
-  }
-
-  return {
-    title: meal.title,
-    description: meal.summary,
-  };
+  return getMealMetadata(slug);
 }
 
 export default function ShareMealPage({
@@ -39,11 +29,7 @@ async function ShareMeal({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const recipePath = `/meals/${slug}`;
 
-  const meal = getMealDetails(slug);
-
-  if (!meal) {
-    notFound();
-  }
+  const meal = requireMeal(slug);
 
   return (
     <main className="mx-auto w-full max-w-3xl px-6 pt-10 pb-20">

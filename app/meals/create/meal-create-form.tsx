@@ -5,7 +5,16 @@ import Cropper, { type Area } from "react-easy-crop";
 import { createMealAction } from "./actions";
 import { validateMealFields } from "./validation";
 
-import { cropOutputSize, isRedirectError } from "./meal-create-form-utils";
+import {
+  cropOutputSize,
+  cropViewMoved,
+  isRedirectError,
+  mealFieldInput,
+  mergeTags,
+  splitTagDraft,
+  tagsFromText,
+  withPendingTag,
+} from "./meal-create-form-utils";
 
 const labelClassName = "block text-sm font-semibold text-[#cfa69b]";
 const fieldClassName =
@@ -89,10 +98,7 @@ export default function MealCreateForm() {
       return;
     }
 
-    const moved =
-      Math.abs(saved.x - nextCrop.x) > 0.5 ||
-      Math.abs(saved.y - nextCrop.y) > 0.5 ||
-      Math.abs(saved.zoom - nextZoom) > 0.01;
+    const moved = cropViewMoved(saved, nextCrop, nextZoom);
     if (!moved) {
       return;
     }
@@ -115,45 +121,13 @@ export default function MealCreateForm() {
   }
 
   function addTags(value: string) {
-    const nextTags = value
-      .split(",")
-      .map((tag) => tag.trim())
-      .filter(Boolean);
-
-    if (nextTags.length === 0) {
-      return;
-    }
-
-    setTags((current) => {
-      const seen = new Set(current.map((tag) => tag.toLowerCase()));
-      const merged = [...current];
-
-      for (const tag of nextTags) {
-        const key = tag.toLowerCase();
-        if (seen.has(key)) {
-          continue;
-        }
-        seen.add(key);
-        merged.push(tag);
-      }
-
-      return merged;
-    });
+    setTags((current) => mergeTags(current, tagsFromText(value)));
   }
 
   function handleTagChange(event: React.ChangeEvent<HTMLInputElement>) {
-    const value = event.target.value;
-
     clearError();
-
-    if (!value.includes(",")) {
-      setTagDraft(value);
-      return;
-    }
-
-    const parts = value.split(",");
-    const draft = parts.pop() ?? "";
-    addTags(parts.join(","));
+    const { committed, draft } = splitTagDraft(event.target.value);
+    addTags(committed);
     setTagDraft(draft);
   }
 
@@ -262,30 +236,15 @@ export default function MealCreateForm() {
 
   const handleSubmit = async (event: React.SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
-    clearError();
+    clearError(); 
     if (isSubmitting) {
       return;
     }
-    const formData = new FormData(event.currentTarget);
-    const pendingTag = tagDraft.trim();
-    const submittedTags = [...tags];
-    if (
-      pendingTag &&
-      !submittedTags.some(
-        (tag) => tag.toLowerCase() === pendingTag.toLowerCase(),
-      )
-    ) {
-      submittedTags.push(pendingTag);
-    }
-    const fields = validateMealFields({
-      title: String(formData.get("title") ?? ""),
-      summary: String(formData.get("summary") ?? ""),
-      instructions: String(formData.get("instructions") ?? ""),
-      ingredients: String(formData.get("ingredients") ?? ""),
-      creator: String(formData.get("creator") ?? ""),
-      creatorEmail: String(formData.get("creator_email") ?? ""),
-      tags: submittedTags.join(", "),
-    });
+    const formData = new FormData(event.currentTarget); // we pass in event.currentTarget to get the form data that was submitted for example title, summary, ingredients, instructions, creator, creatorEmail, tags, image. 
+    const fields = validateMealFields( 
+      mealFieldInput(formData, withPendingTag(tags, tagDraft)),
+    );
+    
     if (!fields.ok) {
       setErrorField(fields.field ?? null);
       setError(fields.message);

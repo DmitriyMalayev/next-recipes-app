@@ -1,8 +1,7 @@
 import Image from "next/image";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
-import { getMealDetails } from "@/lib/meals";
+import { getMealMetadata, requireMeal } from "@/lib/meals";
 import { Suspense } from "react";
 
 export async function generateMetadata({
@@ -11,16 +10,7 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const meal = getMealDetails(slug);
-
-  if (!meal) {
-    notFound();
-  }
-
-  return {
-    title: meal.title,
-    description: meal.summary,
-  };
+  return getMealMetadata(slug);
 }
 
 export default function MealDetailsPage({
@@ -38,11 +28,7 @@ export default function MealDetailsPage({
 async function MealDetails({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
 
-  const meal = getMealDetails(slug);
-
-  if (!meal) {
-    notFound();
-  }
+  const meal = requireMeal(slug); 
 
   return (
     <main className="mx-auto w-full max-w-3xl px-6 pt-10 pb-20">

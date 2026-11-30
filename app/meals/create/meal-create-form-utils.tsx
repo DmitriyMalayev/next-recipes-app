@@ -55,6 +55,7 @@ export function mergeTags(current: string[], incoming: string[]) {
 }
 
 export function splitTagDraft(value: string) {
+  
   const parts = value.split(",");
   const draft = parts.pop() ?? "";
   return { committed: parts.join(","), draft };

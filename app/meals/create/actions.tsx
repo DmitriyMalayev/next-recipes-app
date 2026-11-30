@@ -7,33 +7,17 @@ import slugify from "slugify";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { validateMealFields } from "./validation";
-
+import { fileTypeFromBuffer } from "file-type";
+import { mealFieldInput, tagsFromText } from "./meal-create-form-utils";
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+const INVALID_IMAGE_MESSAGE = "Invalid image please upload a valid image";
+const INVALID_TITLE_MESSAGE = "Use a title with letters or numbers.";
 
-function imageExtension(bytes: Uint8Array): ".jpg" | ".png" | null {
-  if (
-    bytes.length >= 3 &&
-    bytes[0] === 0xff &&
-    bytes[1] === 0xd8 &&
-    bytes[2] === 0xff
-  ) {
-    return ".jpg";
-  }
-  if (
-    bytes.length >= 8 &&
-    bytes[0] === 0x89 &&
-    bytes[1] === 0x50 &&
-    bytes[2] === 0x4e &&
-    bytes[3] === 0x47 &&
-    bytes[4] === 0x0d &&
-    bytes[5] === 0x0a &&
-    bytes[6] === 0x1a &&
-    bytes[7] === 0x0a
-  ) {
-    return ".png";
-  }
-  return null;
-}
+const FIELD_MESSAGES = {
+  image: INVALID_IMAGE_MESSAGE,
+  title: INVALID_TITLE_MESSAGE,
+  default: "Failed to create the recipe. Please try again.",
+};
 
 function uniqueSlug(title: string) {
   const base = slugify(title, { lower: true, strict: true });
@@ -53,32 +37,27 @@ function uniqueSlug(title: string) {
 
   return slug;
 }
+function invalidField(message: string, field: string | null) {
+  return {
+    success: false as const,
+    message,
+    field,
+  } as const;
+}
 
 export async function createMealAction(formData: FormData) {
   const image = formData.get("image");
-  const fields = validateMealFields({
-    title: String(formData.get("title") ?? ""),
-    summary: String(formData.get("summary") ?? ""),
-    instructions: String(formData.get("instructions") ?? ""),
-    ingredients: String(formData.get("ingredients") ?? ""),
-    creator: String(formData.get("creator") ?? ""),
-    creatorEmail: String(formData.get("creator_email") ?? ""),
-    tags: String(formData.get("tags") ?? ""),
-  });
+  const tagsString = String(formData.get("tags") ?? "");
+
+  const fields = validateMealFields(
+    mealFieldInput(formData, tagsFromText(tagsString)),
+  );
 
   if (!fields.ok) {
-    return {
-      success: false,
-      message: fields.message,
-      field: fields.field,
-    };
-  }
-  if (!(image instanceof File) || !image.size || image.size > MAX_IMAGE_BYTES) {
-    return {
-      success: false,
-      message: "Invalid image please upload a valid image",
-      field: "image",
-    };
+    return invalidField(
+      fields.message ?? "Invalid fields",
+      fields.field ?? null,
+    );
   }
   const {
     title,
@@ -89,28 +68,29 @@ export async function createMealAction(formData: FormData) {
     creatorEmail,
     tags,
   } = fields;
+
   const uploadDir = path.join(process.cwd(), "public", "uploads");
   let fileName = "";
   let wroteFile = false;
 
   try {
+    if (
+      !(image instanceof File) ||
+      !image.size ||
+      image.size > MAX_IMAGE_BYTES
+    ) {
+      return invalidField(FIELD_MESSAGES.image, "image");
+    }
     const bytes = new Uint8Array(await image.arrayBuffer());
-    const extension = imageExtension(bytes);
+    const fileTypeResult = await fileTypeFromBuffer(bytes);
+    const extension = fileTypeResult?.ext ? `.${fileTypeResult.ext}` : null;
     if (!extension || bytes.length > MAX_IMAGE_BYTES) {
-      return {
-        success: false,
-        message: "Invalid image please upload a valid image",
-        field: "image",
-      };
+      return invalidField(FIELD_MESSAGES.image, "image");
     }
 
     const slug = uniqueSlug(title);
     if (!slug) {
-      return {
-        success: false,
-        message: "Use a title with letters or numbers.",
-        field: "title",
-      };
+      return invalidField(FIELD_MESSAGES.title, "title" as const);
     }
 
     fileName = `${Date.now()}${extension}`;
@@ -143,11 +123,7 @@ export async function createMealAction(formData: FormData) {
         console.error("Failed to delete upload file", unlinkError);
       }
     }
-    return {
-      success: false,
-      message: "Failed to create the recipe. Please try again.",
-      field: undefined,
-    };
+    return invalidField(FIELD_MESSAGES.default, null);
   }
   revalidatePath("/meals");
   redirect("/meals");

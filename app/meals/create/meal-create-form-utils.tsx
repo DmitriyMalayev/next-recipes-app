@@ -55,7 +55,6 @@ export function mergeTags(current: string[], incoming: string[]) {
 }
 
 export function splitTagDraft(value: string) {
-  
   const parts = value.split(",");
   const draft = parts.pop() ?? "";
   return { committed: parts.join(","), draft };
@@ -65,7 +64,7 @@ export function withPendingTag(tags: string[], draft: string) {
   const pendingTag = draft.trim();
   const submittedTags = [...tags];
 
-  if (
+  if ( 
     pendingTag &&
     !submittedTags.some((tag) => tag.toLowerCase() === pendingTag.toLowerCase())
   ) {

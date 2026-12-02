@@ -20,14 +20,15 @@ const FIELD_MESSAGES = {
 };
 
 function uniqueSlug(title: string) {
-  const base = slugify(title, { lower: true, strict: true });
+  const base = slugify(title, { lower: true, strict: true }); 
+
   if (!base) {
     return null;
   }
 
   let slug = base;
   let suffix = 2;
-  while (getMealDetails(slug)) {
+  while (getMealDetails(slug)) { 
     if (suffix > 100) {
       return null;
     }
@@ -71,7 +72,7 @@ export async function createMealAction(formData: FormData) {
 
   const uploadDir = path.join(process.cwd(), "public", "uploads");
   let fileName = "";
-  let wroteFile = false;
+  let wroteFile = false; 
 
   try {
     if (
@@ -94,12 +95,12 @@ export async function createMealAction(formData: FormData) {
     }
 
     fileName = `${Date.now()}${extension}`;
-    await fs.mkdir(uploadDir, { recursive: true });
+    await fs.mkdir(uploadDir, { recursive: true }); 
+    wroteFile = true;
     await fs.writeFile(
       `${uploadDir}${path.sep}${fileName}`,
       Buffer.from(bytes),
     );
-    wroteFile = true;
     const imageUrl = `/uploads/${fileName}`;
     createMeal({
       slug,

@@ -3,8 +3,7 @@ import sql from "better-sqlite3";
 import { notFound } from "next/navigation";
 import { Metadata } from "next";
 
-const db = sql(path.join(process.cwd(), "data/meals.db"));
-
+const db = sql(path.join(process.cwd(), "data/meals.db")); 
 const getAllMeals = db.prepare("SELECT * FROM meals");
 const getMealBySlug = db.prepare("SELECT * FROM meals WHERE slug = ?");
 

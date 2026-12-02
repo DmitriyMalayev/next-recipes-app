@@ -6,7 +6,7 @@ const dummyMeals = [
   {
     title: "Juicy Cheese Burger",
     slug: "juicy-cheese-burger",
-    image: "/food-images/burger.jpg",
+    image: "/food-images/commercial-free/burger-01.jpg",
     summary: "A juicy beef patty with melted cheese, served in a soft bun.",
     instructions:
       "Season the beef and form it into a patty. Cook it in a hot pan until browned on both sides, then melt the cheese over the top. Toast the bun and assemble the burger.",
@@ -20,7 +20,7 @@ const dummyMeals = [
   {
     title: "Spicy Curry",
     slug: "spicy-curry",
-    image: "/food-images/curry.jpg",
+    image: "/food-images/commercial-free/curry-01.jpg",
     summary: "A rich curry with warm spices and a creamy coconut sauce.",
     instructions:
       "Warm the spices in oil, then stir in the vegetables and coconut sauce. Simmer until the sauce thickens. Serve over rice.",
@@ -34,7 +34,7 @@ const dummyMeals = [
   {
     title: "Classic Mac and Cheese",
     slug: "mac-and-cheese",
-    image: "/food-images/macncheese.jpg",
+    image: "/food-images/commercial-free/mac-and-cheese-01.jpg",
     summary: "Creamy cheddar sauce folded through tender pasta.",
     instructions:
       "Boil the pasta until tender. Stir it into a cheddar sauce, then bake until the top is bubbling.",
@@ -48,7 +48,7 @@ const dummyMeals = [
   {
     title: "Homemade Pizza",
     slug: "homemade-pizza",
-    image: "/food-images/pizza.jpg",
+    image: "/food-images/commercial-free/pizza-01.jpg",
     summary: "A crisp crust topped with tomato, cheese, and fresh herbs.",
     instructions:
       "Stretch the dough, spread on the tomato, and add the cheese and herbs. Bake on a hot stone until the crust is crisp.",
@@ -62,7 +62,7 @@ const dummyMeals = [
   {
     title: "Wiener Schnitzel",
     slug: "wiener-schnitzel",
-    image: "/food-images/schnitzel.jpg",
+    image: "/food-images/commercial-free/schnitzel-01.jpg",
     summary: "Crispy breaded cutlet with a squeeze of lemon.",
     instructions:
       "Pound the cutlet thin, coat it in breadcrumbs, and fry it until golden. Finish with lemon.",
@@ -76,7 +76,7 @@ const dummyMeals = [
   {
     title: "Fresh Tomato Salad",
     slug: "tomato-salad",
-    image: "/food-images/tomato-salad.jpg",
+    image: "/food-images/commercial-free/tomato-salad-01.jpg",
     summary: "Ripe tomatoes, olive oil, and basil, served chilled.",
     instructions:
       "Slice the tomatoes, dress them with olive oil, salt, and basil, and chill before serving.",

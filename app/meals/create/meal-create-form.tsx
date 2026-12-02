@@ -133,7 +133,6 @@ export default function MealCreateForm() {
     addTags(committed);
     setTagDraft(draft);
   }
-
   function handleTagKeyDown(event: React.KeyboardEvent<HTMLInputElement>) {
     if (event.key === "Enter") {
       event.preventDefault();
@@ -170,12 +169,10 @@ export default function MealCreateForm() {
       );
       return;
     }
-
     const requestId = ++cropRequestRef.current;
     const source = imageSrc;
     const area = croppedAreaPixels;
     const view = { x: crop.x, y: crop.y, zoom };
-
     try {
       const image = new Image();
       image.src = source;
@@ -359,7 +356,6 @@ export default function MealCreateForm() {
             </button>
           )}
 
-          {/* Preview of the file that will be uploaded, after the user confirms. */}
           {croppedPreviewUrl && (
             <img
               src={croppedPreviewUrl}

@@ -14,8 +14,6 @@ const dummyMeals = [
     creator_email: "john.doe@example.com",
     tags: "burger, cheese, beef, toasted bun",
     ingredients: "beef, cheese, bun, ketchup, mustard, lettuce, tomato",
-    created_at: new Date().toISOString(),
-    updated_at: new Date().toISOString(),
   },
   {
     title: "Spicy Curry",
@@ -28,8 +26,6 @@ const dummyMeals = [
     creator_email: "dmitriy@example.com",
     tags: "curry, warm spices, creamy coconut sauce",
     ingredients: "curry, vegetables, coconut sauce, rice",
-    created_at: new Date().toISOString(),
-    updated_at: new Date().toISOString(),
   },
   {
     title: "Classic Mac and Cheese",
@@ -42,8 +38,6 @@ const dummyMeals = [
     creator_email: "laura@example.com",
     tags: "mac and cheese, cheddar sauce, pasta",
     ingredients: "pasta, cheddar sauce, milk, butter, cheese",
-    created_at: new Date().toISOString(),
-    updated_at: new Date().toISOString(),
   },
   {
     title: "Homemade Pizza",
@@ -56,8 +50,6 @@ const dummyMeals = [
     creator_email: "mario@example.com",
     tags: "pizza, tomato, cheese, fresh herbs",
     ingredients: "dough, tomato, cheese, herbs",
-    created_at: new Date().toISOString(),
-    updated_at: new Date().toISOString(),
   },
   {
     title: "Wiener Schnitzel",
@@ -70,8 +62,6 @@ const dummyMeals = [
     creator_email: "franz@example.com",
     tags: "wiener schnitzel, crispy breaded cutlet, lemon",
     ingredients: "cutlet, breadcrumbs, lemon",
-    created_at: new Date().toISOString(),
-    updated_at: new Date().toISOString(),
   },
   {
     title: "Fresh Tomato Salad",
@@ -84,16 +74,8 @@ const dummyMeals = [
     creator_email: "sophia@example.com",
     tags: "fresh tomato salad, ripe tomatoes, olive oil, basil",
     ingredients: "tomatoes, olive oil, salt, basil",
-    created_at: new Date().toISOString(),
-    updated_at: new Date().toISOString(),
   },
 ];
-
-db.prepare(
-  `
-  DROP TABLE IF EXISTS meals;
-`,
-).run();
 
 db.prepare(
   `
@@ -124,9 +106,7 @@ function initData() {
       creator,
       creator_email,
       tags,
-      ingredients,
-      created_at,
-      updated_at
+      ingredients
     )
    VALUES (
   @slug,
@@ -137,24 +117,12 @@ function initData() {
   @creator,
   @creator_email,   
   @tags,
-  @ingredients,
-  @created_at,
-  @updated_at
+  @ingredients
 )
 `);
 
   for (const meal of dummyMeals) {
     stmt.run(meal);
-  }
-
-  const rows = db.prepare("SELECT slug FROM meals").all();
-  const seedSlugs = new Set(dummyMeals.map((meal) => meal.slug));
-  const deleteMeal = db.prepare("DELETE FROM meals WHERE slug = ?");
-
-  for (const row of rows) {
-    if (!seedSlugs.has(row.slug)) {
-      deleteMeal.run(row.slug);
-    }
   }
 }
 

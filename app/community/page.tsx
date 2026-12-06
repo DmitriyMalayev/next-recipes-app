@@ -1,5 +1,6 @@
 import Image from "next/image";
 import type { Metadata } from "next";
+import Link from "next/link";
 
 import mealIcon from "@/assets/icons/meal.svg";
 
@@ -48,9 +49,18 @@ export default function CommunityPage() {
               alt={perk.alt}
               className="mb-5 h-28 w-28 object-contain"
             />
-            <p className="mb-0 max-w-56 text-base leading-snug font-semibold text-white">
-              {perk.text}
-            </p>
+            {"href" in perk && perk.href ? (
+              <Link
+                href={perk.href}
+                className="mb-0 max-w-56 text-base leading-snug font-semibold text-white no-underline hover:text-[#ffc905]"
+              >
+                {perk.text}
+              </Link>
+            ) : (
+              <p className="mb-0 max-w-56 text-base leading-snug font-semibold text-white">
+                {perk.text}
+              </p>
+            )}
           </li>
         ))}
       </ul>

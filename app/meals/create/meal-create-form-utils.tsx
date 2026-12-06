@@ -1,4 +1,9 @@
 const MAX_CROP_EDGE = 1600;
+const INVISIBLE_CHARACTERS = /[\u200B-\u200D\u2060\uFEFF]/g;
+
+export function stripInvisible(value: string) {
+  return value.replace(INVISIBLE_CHARACTERS, "");
+}
 
 export function cropOutputSize(width: number, height: number) {
   const longest = Math.max(width, height);
@@ -34,7 +39,7 @@ export function cropViewMoved(
 export function tagsFromText(value: string) {
   return value
     .split(",")
-    .map((tag) => tag.trim())
+    .map((tag) => stripInvisible(tag).trim())
     .filter(Boolean);
 }
 
@@ -61,7 +66,7 @@ export function splitTagDraft(value: string) {
 }
 
 export function withPendingTag(tags: string[], draft: string) {
-  const pendingTag = draft.trim();
+  const pendingTag = stripInvisible(draft).trim();
   const submittedTags = [...tags];
 
   if (

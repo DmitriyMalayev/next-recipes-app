@@ -1,4 +1,5 @@
 import * as z from "zod";
+import { stripInvisible } from "./meal-create-form-utils";
 
 const fieldOrder = [
   "title",
@@ -11,7 +12,11 @@ const fieldOrder = [
 ] as const;
 
 function requiredText(message: string) {
-  return z.string({ error: message }).trim().min(1, message);
+  return z
+    .string({ error: message })
+    .overwrite(stripInvisible)
+    .trim()
+    .min(1, message);
 }
 
 export const mealFieldsSchema = z.object({
@@ -28,7 +33,7 @@ export const mealFieldsSchema = z.object({
     .overwrite((value) =>
       value
         .split(",")
-        .map((tag) => tag.trim())
+        .map((tag) => stripInvisible(tag).trim())
         .filter((tag) => tag.length > 0)
         .join(", "),
     )

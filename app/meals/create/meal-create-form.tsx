@@ -38,6 +38,8 @@ export default function MealCreateForm() {
   );
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const submittingRef = useRef(false);
+  const croppingRef = useRef(false);
   const imageSrcRef = useRef<string | null>(null);
   const croppedPreviewUrlRef = useRef<string | null>(null);
   const cropRef = useRef(crop);
@@ -49,6 +51,12 @@ export default function MealCreateForm() {
   } | null>(null);
   const cropRequestRef = useRef(0);
   const [errorField, setErrorField] = useState<string | null>(null);
+  const [isCropping, setIsCropping] = useState(false);
+
+  function setCropping(next: boolean) {
+    croppingRef.current = next;
+    setIsCropping(next);
+  }
 
   function clearError() {
     setError(null);
@@ -59,8 +67,6 @@ export default function MealCreateForm() {
     setError(message);
     setErrorField(field);
   }
-  cropRef.current = crop;
-  zoomRef.current = zoom;
 
   useEffect(() => {
     return () => {
@@ -104,21 +110,21 @@ export default function MealCreateForm() {
     }
 
     cropRequestRef.current += 1;
+    setCropping(false);
     confirmedViewRef.current = null;
     setCroppedFile(null);
     replaceCroppedPreview(null);
-    showError(
-      "The crop changed. The original photo will be used unless you click Use crop again.",
-      "image",
-    );
+    showError("The crop changed. Click Use crop again.", "image");
   }
 
   function handleCropChange(nextCrop: { x: number; y: number }) {
+    cropRef.current = nextCrop;
     setCrop(nextCrop);
     invalidateConfirmedCrop(nextCrop, zoomRef.current);
   }
 
   function handleZoomChange(nextZoom: number) {
+    zoomRef.current = nextZoom;
     setZoom(nextZoom);
     invalidateConfirmedCrop(cropRef.current, nextZoom);
   }
@@ -150,8 +156,12 @@ export default function MealCreateForm() {
     if (!file) {
       return;
     }
+    event.target.value = "";
     cropRequestRef.current += 1;
+    setCropping(false);
     replaceImageSrc(URL.createObjectURL(file));
+    cropRef.current = { x: 0, y: 0 };
+    zoomRef.current = 1;
     setCrop({ x: 0, y: 0 });
     setZoom(1);
     setCroppedAreaPixels(null);
@@ -170,6 +180,7 @@ export default function MealCreateForm() {
       return;
     }
     const requestId = ++cropRequestRef.current;
+    setCropping(true);
     const source = imageSrc;
     const area = croppedAreaPixels;
     const view = { x: crop.x, y: crop.y, zoom };
@@ -230,15 +241,21 @@ export default function MealCreateForm() {
         return;
       }
       showError("Could not crop that photo. Try a different image.", "image");
+    } finally {
+      if (requestId === cropRequestRef.current) {
+        setCropping(false);
+      }
     }
   }
 
   const handleSubmit = async (event: React.SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
     clearError();
-    if (isSubmitting) {
+    if (submittingRef.current) {
       return;
     }
+    submittingRef.current = true;
+    setIsSubmitting(true);
     const formData = new FormData(event.currentTarget);
     const fields = validateMealFields(
       mealFieldInput(formData, withPendingTag(tags, tagDraft)),
@@ -247,12 +264,23 @@ export default function MealCreateForm() {
     if (!fields.ok) {
       setErrorField(fields.field ?? null);
       setError(fields.message);
+      endSubmit();
       return;
     }
-    const uploaded = formData.get("image");
-    if (!(uploaded instanceof File) || uploaded.size === 0) {
+    if (croppingRef.current) {
       setErrorField("image");
-      setError("Choose a photo before adding the recipe.");
+      setError("Wait for the crop to finish, then add the recipe.");
+      endSubmit();
+      return;
+    }
+    if (!croppedFile || croppedFile.size === 0) {
+      setErrorField("image");
+      setError(
+        imageSrc
+          ? "Click Use crop before adding the recipe."
+          : "Choose a photo before adding the recipe.",
+      );
+      endSubmit();
       return;
     }
     formData.set("title", fields.title);
@@ -262,25 +290,26 @@ export default function MealCreateForm() {
     formData.set("creator", fields.creator);
     formData.set("creator_email", fields.creatorEmail);
     formData.set("tags", fields.tags);
-    if (croppedFile) {
-      formData.set("image", croppedFile);
-    }
-    setIsSubmitting(true);
+    formData.set("image", croppedFile);
     try {
       const result = await createMealAction(formData);
       if (!result.success) {
         showError(result.message, result.field ?? null);
-        setIsSubmitting(false);
+        endSubmit();
       }
     } catch (error) {
       if (isRedirectError(error)) {
         throw error;
       }
       showError("Failed to create the recipe. Please try again.", null);
-      setIsSubmitting(false);
+      endSubmit();
     }
   };
 
+  function endSubmit() {
+    submittingRef.current = false;
+    setIsSubmitting(false);
+  }
   return (
     <main className="mx-auto w-full max-w-6xl px-6 pb-20">
       <header className="mx-auto max-w-2xl pt-12 pb-8 text-center">
@@ -302,7 +331,6 @@ export default function MealCreateForm() {
           </label>
           <input
             id="image"
-            name="image"
             type="file"
             accept="image/png, image/jpeg"
             aria-invalid={errorField === "image"}
@@ -560,10 +588,14 @@ export default function MealCreateForm() {
         <div className="flex justify-end border-t border-white/10 pt-6">
           <button
             type="submit"
-            disabled={isSubmitting}
+            disabled={isSubmitting || isCropping}
             className="rounded-full bg-linear-to-r from-[#f9572a] to-[#ff9b05] px-6 py-3 font-bold text-white transition hover:from-[#fd4715] hover:to-[#f9b241] hover:shadow-[0_0_16px_rgba(242,100,18,0.55)] disabled:cursor-not-allowed disabled:opacity-60"
           >
-            {isSubmitting ? "Adding..." : "Add Recipe"}
+            {isSubmitting
+              ? "Adding..."
+              : isCropping
+                ? "Cropping..."
+                : "Add Recipe"}
           </button>
         </div>
       </form>

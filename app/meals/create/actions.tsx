@@ -1,8 +1,9 @@
 "use server";
 
+import { randomUUID } from "node:crypto";
 import fs from "node:fs/promises";
 import path from "node:path";
-import { createMeal, getMealDetails } from "@/lib/meals";
+import { createMeal } from "@/lib/meals";
 import slugify from "slugify";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
@@ -10,6 +11,7 @@ import { validateMealFields } from "./validation";
 import { fileTypeFromBuffer } from "file-type";
 import { mealFieldInput, tagsFromText } from "./meal-create-form-utils";
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+const ALLOWED_IMAGE_EXTENSIONS = new Set(["jpg", "png", "gif", "webp"]);
 const INVALID_IMAGE_MESSAGE = "Invalid image please upload a valid image";
 const INVALID_TITLE_MESSAGE = "Use a title with letters or numbers.";
 
@@ -19,25 +21,6 @@ const FIELD_MESSAGES = {
   default: "Failed to create the recipe. Please try again.",
 };
 
-function uniqueSlug(title: string) {
-  const base = slugify(title, { lower: true, strict: true });
-
-  if (!base) {
-    return null;
-  }
-
-  let slug = base;
-  let suffix = 2;
-  while (getMealDetails(slug)) {
-    if (suffix > 100) {
-      return null;
-    }
-    slug = `${base}-${suffix}`;
-    suffix += 1;
-  }
-
-  return slug;
-}
 function invalidField(message: string, field: string | null) {
   return {
     success: false as const,
@@ -75,26 +58,25 @@ export async function createMealAction(formData: FormData) {
   let wroteFile = false;
 
   try {
-    if (
-      !(image instanceof File) ||
-      !image.size ||
-      image.size > MAX_IMAGE_BYTES
-    ) {
+    if (!(image instanceof File)) {
       return invalidField(FIELD_MESSAGES.image, "image");
     }
     const bytes = new Uint8Array(await image.arrayBuffer());
     const fileTypeResult = await fileTypeFromBuffer(bytes);
-    const extension = fileTypeResult?.ext ? `.${fileTypeResult.ext}` : null;
-    if (!extension || bytes.length > MAX_IMAGE_BYTES) {
+    const extension = fileTypeResult?.ext ?? "";
+    if (
+      !ALLOWED_IMAGE_EXTENSIONS.has(extension) ||
+      !fileTypeResult?.mime.startsWith("image/") ||
+      bytes.length > MAX_IMAGE_BYTES
+    ) {
       return invalidField(FIELD_MESSAGES.image, "image");
     }
-
-    const slug = uniqueSlug(title);
+    const slug = slugify(title, { lower: true, strict: true });
     if (!slug) {
       return invalidField(FIELD_MESSAGES.title, "title" as const);
     }
 
-    fileName = `${Date.now()}${extension}`;
+    fileName = `${Date.now()}-${randomUUID()}.${extension}`;
     await fs.mkdir(uploadDir, { recursive: true });
     wroteFile = true;
     await fs.writeFile(
@@ -112,20 +94,39 @@ export async function createMealAction(formData: FormData) {
       creator_email: creatorEmail,
       tags,
       image: imageUrl,
-      created_at: new Date().toISOString(),
-      updated_at: new Date().toISOString(),
     });
   } catch (error) {
     console.error("Failed to create meal", error);
     if (wroteFile) {
-      try {
-        await fs.unlink(`${uploadDir}${path.sep}${fileName}`);
-      } catch (unlinkError) {
-        console.error("Failed to delete upload file", unlinkError);
-      }
+      await fs
+        .unlink(`${uploadDir}${path.sep}${fileName}`)
+        .catch((unlinkError) => {
+          console.error("Failed to delete upload file", unlinkError);
+        });
+    }
+    if (isDatabaseBusy(error)) {
+      return {
+        success: false as const,
+        status: 503,
+        retryAfter: 5,
+        message: "Someone else is saving right now, try again.",
+        field: null,
+      };
     }
     return invalidField(FIELD_MESSAGES.default, null);
   }
   revalidatePath("/meals");
   redirect("/meals");
+}
+function isDatabaseBusy(error: unknown): boolean {
+  if (typeof error !== "object" || error === null) {
+    return false;
+  }
+  const record = error as { message?: unknown; code?: unknown };
+  const message = String(record.message ?? "").toLowerCase();
+  if (message.includes("database is locked") || message.includes("busy")) {
+    return true;
+  }
+  const code = String(record.code ?? "").toUpperCase();
+  return code.startsWith("SQLITE_BUSY") || code.startsWith("SQLITE_LOCKED");
 }

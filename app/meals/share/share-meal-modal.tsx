@@ -11,6 +11,15 @@ export default function ShareMealModal({
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [message, setMessage] = useState<string | null>(null);
+  function openDialog() {
+    const dialog = dialogRef.current;
+    if (!dialog || dialog.open) {
+      return;
+    }
+    setMessage(null);
+    dialog.showModal();
+  }
+
   async function handleCopyClick() {
     const copied = new URL(url, window.location.origin).href;
     try {
@@ -28,7 +37,7 @@ export default function ShareMealModal({
     <>
       <button
         type="button"
-        onClick={() => dialogRef.current?.showModal()}
+        onClick={openDialog}
         className="inline-flex cursor-pointer items-center gap-2 rounded-lg bg-linear-to-r from-[#f9572a] to-[#ff9b05] px-4 py-2 font-bold text-white transition hover:from-[#fd4715] hover:to-[#f9b241] hover:shadow-[0_0_12px_rgba(242,100,18,0.8)]"
       >
         <svg

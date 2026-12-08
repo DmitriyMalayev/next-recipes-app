@@ -49,14 +49,14 @@ async function MealDetails({ params }: { params: Promise<{ slug: string }> }) {
 
   return (
     <main className="mx-auto w-full max-w-3xl pt-10 pb-20">
-      <article className="overflow-hidden rounded bg-linear-to-r from-[#2c1e19] to-[#25200f] text-[#ddd6cb] shadow-[0_0_12px_rgba(0,0,0,0.3)]">
-        <div className="relative h-140">
+      <article className="rounded-lg bg-linear-to-r from-[#2c1e19] to-[#25200f] text-[#ddd6cb]">
+        <div className="relative h-112 w-full overflow-hidden rounded-lg shadow-[0_0_0.5rem_rgba(0,0,0,0.5)]">
           <Image
             src={meal.image}
             alt={meal.title}
             fill
             sizes="(max-width: 768px) 100vw, 768px"
-            className="object-cover object-center"
+            className="h-full w-full object-cover object-center"
             priority
           />
         </div>
@@ -96,9 +96,9 @@ async function MealDetails({ params }: { params: Promise<{ slug: string }> }) {
                 Tags
               </h2>
               <ul className="m-0 mt-2 flex list-none flex-wrap gap-2 p-0">
-                {tags.map((tag) => (
+                {tags.map((tag, index) => (
                   <li
-                    key={tag}
+                    key={`${tag}-${index}`}
                     className="inline-flex h-8 items-center rounded-full bg-[#1c1614] px-3 text-sm text-[#cfa69b]"
                   >
                     {tag}

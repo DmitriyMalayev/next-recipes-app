@@ -55,7 +55,7 @@ export function createMeal(
     if (!slug) {
       throw new Error("Could not allocate a slug");
     }
-    insertMeal.run({ ...meal, slug })
+    insertMeal.run({ ...meal, slug });
     db.exec("COMMIT");
   } catch (error) {
     db.exec("ROLLBACK");

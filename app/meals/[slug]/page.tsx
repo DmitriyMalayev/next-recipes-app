@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { getMealMetadata, requireMeal } from "@/lib/meals";
 import { Suspense } from "react";
+import ShareMealModal from "../share/share-meal-modal";
 
 export async function generateMetadata({
   params,
@@ -28,7 +29,7 @@ export default function MealDetailsPage({
 async function MealDetails({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
 
-  const meal = requireMeal(slug); 
+  const meal = requireMeal(slug);
 
   return (
     <main className="mx-auto w-full max-w-3xl px-6 pt-10 pb-20">
@@ -72,12 +73,7 @@ async function MealDetails({ params }: { params: Promise<{ slug: string }> }) {
           {meal.instructions}
         </p>
       </article>
-      <Link
-        href={`/meals/share/${meal.slug}`}
-        className="mt-8 mr-6 inline-block font-semibold text-[#ffc905] no-underline hover:text-[#f9572a]"
-      >
-        Share this meal
-      </Link>
+      <ShareMealModal url={`/meals/${meal.slug}`} title={meal.title} />
       <Link
         href="/meals"
         className="mt-8 inline-block font-semibold text-[#ffc905] no-underline hover:text-[#f9572a]"

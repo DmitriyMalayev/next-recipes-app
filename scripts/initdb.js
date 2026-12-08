@@ -1,6 +1,10 @@
+const { mkdirSync } = require("fs");
+const path = require("path");
 const sql = require("better-sqlite3");
 
-const db = sql("data/meals.db");
+mkdirSync(path.join(__dirname, "..", "data"), { recursive: true });
+const db = sql(path.join(__dirname, "..", "data", "meals.db"));
+db.pragma("busy_timeout = 5000");
 
 const dummyMeals = [
   {
@@ -121,8 +125,24 @@ function initData() {
 )
 `);
 
-  for (const meal of dummyMeals) {
-    stmt.run(meal);
+  const slugTaken = db.prepare(
+    `SELECT 1 FROM meals WHERE slug = ? OR slug LIKE ?`,
+  );
+
+  try {
+    db.exec("BEGIN IMMEDIATE");
+    for (const meal of dummyMeals) {
+      if (slugTaken.get(meal.slug, meal.slug + "-%")) {
+        continue;
+      }
+      stmt.run(meal);
+    }
+    db.exec("COMMIT");
+  } catch (error) {
+    if (db.inTransaction) {
+      db.exec("ROLLBACK");
+    }
+    throw error;
   }
 }
 

@@ -37,6 +37,7 @@ export async function GET(request: NextRequest) {
   if (!apiKey) {
     return Response.json({ message: "Missing API key" }, { status: 500 });
   }
+
   const url = new URL("https://api.spoonacular.com/recipes/complexSearch");
   url.searchParams.set("query", q);
   url.searchParams.set("number", "10");

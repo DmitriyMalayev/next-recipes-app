@@ -55,7 +55,7 @@ export default function ImageSlideshow() {
 
   return (
     <div
-      className="relative h-100 w-full overflow-hidden rounded-lg shadow-[0_0_0.5rem_rgba(0,0,0,0.5)]"
+      className="relative aspect-video w-full overflow-hidden rounded-lg shadow-[0_0_0.5rem_rgba(0,0,0,0.5)]"
       onMouseEnter={() => setIsPaused(true)}
       onMouseLeave={() => setIsPaused(false)}
       aria-label="Food slideshow"
@@ -71,13 +71,13 @@ export default function ImageSlideshow() {
             src={image.src}
             alt={image.alt}
             fill
-            sizes="(min-width: 768px) 36rem, 100vw"
+            sizes="(min-width: 768px) 33rem, 100vw"
             className={
               isCurrent
                 ? `${slideClassName} z-1 scale-100 translate-x-0 rotate-0 opacity-100`
                 : `${slideClassName} scale-110 -translate-x-4 -rotate-5 opacity-0`
             }
-            priority={index === 0}
+            loading="eager"
           />
         );
       })}

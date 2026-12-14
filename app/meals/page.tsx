@@ -13,7 +13,7 @@ function MealCard({ meal }: { meal: Meal }) {
   return (
     <article className="flex h-full flex-col justify-between overflow-hidden rounded bg-linear-to-r from-[#2c1e19] to-[#25200f] text-[#ddd6cb] shadow-[0_0_12px_rgba(0,0,0,0.3)]">
       <header>
-        <div className="relative h-60">
+        <div className="relative aspect-video">
           <Image
             src={meal.image}
             alt={meal.title}

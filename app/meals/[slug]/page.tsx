@@ -48,9 +48,9 @@ async function MealDetails({ params }: { params: Promise<{ slug: string }> }) {
   const tags = listItems(meal.tags, false);
 
   return (
-    <main className="mx-auto w-full max-w-3xl pt-10 pb-20">
+    <main className="mx-auto w-full max-w-3xl px-6 pt-10 pb-20">
       <article className="rounded-lg bg-linear-to-r from-[#2c1e19] to-[#25200f] text-[#ddd6cb]">
-        <div className="relative h-112 w-full overflow-hidden rounded-lg shadow-[0_0_0.5rem_rgba(0,0,0,0.5)]">
+        <div className="relative aspect-video w-full overflow-hidden rounded-lg shadow-[0_0_0.5rem_rgba(0,0,0,0.5)]">
           <Image
             src={meal.image}
             alt={meal.title}

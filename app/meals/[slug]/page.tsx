@@ -149,7 +149,11 @@ async function MealDetails({ params }: { params: Promise<{ slug: string }> }) {
               <h2 className="m-0 font-display text-2xl font-bold text-white">
                 Ingredients
               </h2>
-              <p className="m-0 mt-2">{ingredients.join(", ")}</p>
+              <ul className="m-0 mt-2 list-disc space-y-1 pl-5">
+                {ingredients.map((ingredient, index) => (
+                  <li key={`${ingredient}-${index}`}>{ingredient}</li>
+                ))}
+              </ul>
             </section>
           ) : null}
           {text?.instructions ? (

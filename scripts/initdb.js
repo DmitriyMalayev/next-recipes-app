@@ -93,11 +93,28 @@ db.prepare(
     creator_email TEXT NOT NULL,
     tags TEXT NOT NULL,
     ingredients TEXT NOT NULL,
+    spoonacular_id INTEGER,
+    source_name TEXT,
+    source_url TEXT,
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
   )
 `,
 ).run();
+
+const mealColumns = db.prepare("PRAGMA table_info(meals)").all();
+if (!mealColumns.some((column) => column.name === "spoonacular_id")) {
+  db.exec("ALTER TABLE meals ADD COLUMN spoonacular_id INTEGER");
+}
+if (!mealColumns.some((column) => column.name === "source_name")) {
+  db.exec("ALTER TABLE meals ADD COLUMN source_name TEXT");
+}
+if (!mealColumns.some((column) => column.name === "source_url")) {
+  db.exec("ALTER TABLE meals ADD COLUMN source_url TEXT");
+}
+db.exec(
+  "CREATE UNIQUE INDEX IF NOT EXISTS meals_spoonacular_id ON meals (spoonacular_id) WHERE spoonacular_id IS NOT NULL",
+);
 
 function initData() {
   const stmt = db.prepare(`
@@ -119,7 +136,7 @@ function initData() {
   @summary,
   @instructions,
   @creator,
-  @creator_email,   
+  @creator_email,
   @tags,
   @ingredients
 )

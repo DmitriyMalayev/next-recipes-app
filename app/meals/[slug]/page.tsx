@@ -1,8 +1,13 @@
 import Image from "next/image";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { getMealMetadata, requireMeal } from "@/lib/meals";
 import { Suspense } from "react";
+import { getMealMetadata, requireMeal, type Meal } from "@/lib/meals";
+import {
+  emptySpoonacularRecipeText,
+  fetchSpoonacularRecipe,
+  recipeTextFromBody,
+} from "@/lib/spoonacular-recipe";
 import ShareMealModal from "../share/share-meal-modal";
 
 export async function generateMetadata({
@@ -26,6 +31,13 @@ export default function MealDetailsPage({
   );
 }
 
+type RecipeText = {
+  summary: string;
+  ingredients: string[];
+  instructions: string;
+  tags: string[];
+};
+
 function listItems(value: string, splitOnNewlines: boolean): string[] {
   const trimmed = value.trim();
   if (!trimmed) {
@@ -40,12 +52,44 @@ function listItems(value: string, splitOnNewlines: boolean): string[] {
     .filter((part) => part.length > 0);
 }
 
+function localRecipeText(meal: Meal): RecipeText {
+  return {
+    summary: meal.summary,
+    ingredients: listItems(meal.ingredients, true),
+    instructions: meal.instructions,
+    tags: listItems(meal.tags, false),
+  };
+}
+
 async function MealDetails({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
 
   const meal = requireMeal(slug);
-  const ingredients = listItems(meal.ingredients, true);
-  const tags = listItems(meal.tags, false);
+  let text: RecipeText | null = null;
+  let detailsError = false;
+
+  if (meal.spoonacular_id == null) {
+    text = localRecipeText(meal);
+  } else {
+    const loaded = await fetchSpoonacularRecipe(meal.spoonacular_id);
+    if (loaded == null) {
+      text = emptySpoonacularRecipeText;
+    } else if (loaded.kind === "cached") {
+      text = loaded.text;
+    } else {
+      try {
+        text = recipeTextFromBody(
+          meal.spoonacular_id,
+          await loaded.response.json(),
+        );
+      } catch (error) {
+        console.error(error);
+        detailsError = true;
+      }
+    }
+  }
+  const ingredients = text?.ingredients ?? [];
+  const tags = text?.tags ?? [];
 
   return (
     <main className="mx-auto w-full max-w-3xl px-6 pt-10 pb-20">
@@ -66,30 +110,58 @@ async function MealDetails({ params }: { params: Promise<{ slug: string }> }) {
               {meal.title}
             </h1>
             <p className="mt-1 text-sm text-[#cfa69b] italic">
-              by {meal.creator}
+              by{" "}
+              {meal.source_url ? (
+                <a
+                  href={meal.source_url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="text-[#cfa69b] hover:text-[#ffc905]"
+                >
+                  {meal.source_name || meal.creator}
+                </a>
+              ) : (
+                meal.creator
+              )}
             </p>
-            <p className="m-0 mt-1 text-sm">
-              <a
-                href={`mailto:${meal.creator_email}`}
-                className="text-[#ffc905] no-underline hover:text-[#f9572a]"
-              >
-                {meal.creator_email}
-              </a>
-            </p>
+
+            {meal.spoonacular_id == null ? (
+              <p className="m-0 mt-1 text-sm">
+                <a
+                  href={`mailto:${meal.creator_email}`}
+                  className="text-[#ffc905] no-underline hover:text-[#f9572a]"
+                >
+                  {meal.creator_email}
+                </a>
+              </p>
+            ) : null}
           </header>
-          <p className="m-0">{meal.summary}</p>
-          <section>
-            <h2 className="m-0 font-display text-2xl font-bold text-white">
-              Ingredients
-            </h2>
-            <p className="m-0 mt-2">{ingredients.join(", ")}</p>
-          </section>
-          <section>
-            <h2 className="m-0 font-display text-2xl font-bold text-white">
-              Instructions
-            </h2>
-            <p className="m-0 mt-2 whitespace-pre-line">{meal.instructions}</p>
-          </section>
+
+          {detailsError ? (
+            <p className="m-0">
+              The recipe details could not be loaded. Open this page again to
+              try once more.
+            </p>
+          ) : null}
+          {text?.summary ? <p className="m-0">{text.summary}</p> : null}
+          {ingredients.length > 0 ? (
+            <section>
+              <h2 className="m-0 font-display text-2xl font-bold text-white">
+                Ingredients
+              </h2>
+              <p className="m-0 mt-2">{ingredients.join(", ")}</p>
+            </section>
+          ) : null}
+          {text?.instructions ? (
+            <section>
+              <h2 className="m-0 font-display text-2xl font-bold text-white">
+                Instructions
+              </h2>
+              <p className="m-0 mt-2 whitespace-pre-line">
+                {text.instructions}
+              </p>
+            </section>
+          ) : null}
           {tags.length > 0 ? (
             <section>
               <h2 className="m-0 font-display text-2xl font-bold text-white">

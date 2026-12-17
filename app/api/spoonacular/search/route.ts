@@ -39,6 +39,7 @@ export async function GET(request: NextRequest) {
   }
 
   const url = new URL("https://api.spoonacular.com/recipes/complexSearch");
+
   url.searchParams.set("query", q);
   url.searchParams.set("number", "10");
   url.searchParams.set("addRecipeInformation", "true");
@@ -55,10 +56,7 @@ export async function GET(request: NextRequest) {
   if (/^\d+$/.test(maxReadyTime)) {
     url.searchParams.set("maxReadyTime", maxReadyTime);
   }
-  const minReadyTime = params.get("minReadyTime")?.trim() ?? "";
-  if (/^\d+$/.test(minReadyTime)) {
-    url.searchParams.set("minReadyTime", minReadyTime);
-  }
+
   try {
     const response = await fetch(url, {
       headers: { "x-api-key": apiKey },
@@ -70,7 +68,37 @@ export async function GET(request: NextRequest) {
         { status: 502 },
       );
     }
-    return Response.json(await response.json());
+
+    const payload = (await response.json()) as {
+      results?: {
+        id?: unknown;
+        title?: unknown;
+        image?: unknown;
+        sourceName?: unknown;
+        sourceUrl?: unknown;
+      }[];
+    };
+    const results = Array.isArray(payload.results)
+      ? payload.results.flatMap((item) => {
+          if (typeof item.id !== "number" || typeof item.title !== "string") {
+            return [];
+          }
+          return [
+            {
+              id: item.id,
+              title: item.title,
+              image: typeof item.image === "string" ? item.image : undefined,
+              sourceName:
+                typeof item.sourceName === "string"
+                  ? item.sourceName
+                  : "Spoonacular",
+              sourceUrl:
+                typeof item.sourceUrl === "string" ? item.sourceUrl : null,
+            },
+          ];
+        })
+      : [];
+    return Response.json({ results });
   } catch (error) {
     unstable_rethrow(error);
     return Response.json(

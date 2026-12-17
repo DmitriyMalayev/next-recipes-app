@@ -3,13 +3,14 @@
 import { randomUUID } from "node:crypto";
 import fs from "node:fs/promises";
 import path from "node:path";
-import { createMeal } from "@/lib/meals";
+import { createMeal, root } from "@/lib/meals";
 import slugify from "slugify";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { validateMealFields } from "./validation";
 import { fileTypeFromBuffer } from "file-type";
 import { mealFieldInput, tagsFromText } from "./meal-create-form-utils";
+
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 const ALLOWED_IMAGE_EXTENSIONS = new Set(["jpg", "png", "gif", "webp"]);
 const INVALID_IMAGE_MESSAGE = "Invalid image please upload a valid image";
@@ -30,6 +31,7 @@ function invalidField(message: string, field: string | null) {
 }
 
 export async function createMealAction(formData: FormData) {
+
   const image = formData.get("image");
   const tagsString = String(formData.get("tags") ?? "");
 
@@ -53,11 +55,13 @@ export async function createMealAction(formData: FormData) {
     tags,
   } = fields;
 
-  const uploadDir = path.join(process.cwd(), "public", "uploads");
+  const uploadDir = path.join(root, "public", "uploads");
+
   let fileName = "";
   let wroteFile = false;
 
   try {
+
     if (!(image instanceof File)) {
       return invalidField(FIELD_MESSAGES.image, "image");
     }
@@ -71,6 +75,7 @@ export async function createMealAction(formData: FormData) {
     ) {
       return invalidField(FIELD_MESSAGES.image, "image");
     }
+
     const slug = slugify(title, { lower: true, strict: true });
     if (!slug) {
       return invalidField(FIELD_MESSAGES.title, "title" as const);
@@ -84,6 +89,7 @@ export async function createMealAction(formData: FormData) {
       Buffer.from(bytes),
     );
     const imageUrl = `/uploads/${fileName}`;
+
     createMeal({
       slug,
       title,
@@ -94,8 +100,12 @@ export async function createMealAction(formData: FormData) {
       creator_email: creatorEmail,
       tags,
       image: imageUrl,
+      spoonacular_id: null,
+      source_name: null,
+      source_url: null,
     });
   } catch (error) {
+
     console.error("Failed to create meal", error);
     if (wroteFile) {
       await fs
@@ -115,9 +125,11 @@ export async function createMealAction(formData: FormData) {
     }
     return invalidField(FIELD_MESSAGES.default, null);
   }
+
   revalidatePath("/meals");
   redirect("/meals");
 }
+
 function isDatabaseBusy(error: unknown): boolean {
   if (typeof error !== "object" || error === null) {
     return false;

@@ -21,9 +21,9 @@ const fieldClassName =
   "mt-2 w-full rounded-lg border border-[#4a3b32] bg-[#1c1614] px-4 py-3 text-base text-[#ddd6cb] outline-none transition placeholder:text-[#8d746b] focus:border-[#ffc905] focus:ring-2 focus:ring-[#ffc905]/30";
 
 export default function MealCreateForm() {
+  const [ingredients, setIngredients] = useState<string[]>([""]);
   const [title, setTitle] = useState("");
   const [summary, setSummary] = useState("");
-  const [ingredients, setIngredients] = useState("");
   const [instructions, setInstructions] = useState("");
   const [tags, setTags] = useState<string[]>([]);
   const [tagDraft, setTagDraft] = useState("");
@@ -52,6 +52,38 @@ export default function MealCreateForm() {
   const cropRequestRef = useRef(0);
   const [errorField, setErrorField] = useState<string | null>(null);
   const [isCropping, setIsCropping] = useState(false);
+
+  function updateIngredient(index: number, value: string) {
+    setIngredients((rows) =>
+      rows.map((row, rowIndex) => (rowIndex === index ? value : row)),
+    );
+  }
+
+  function addIngredient() {
+    if (ingredients.length === 10) {
+      return;
+    }
+    if (ingredients.some((ingredient) => ingredient.trim() === "")) {
+      return;
+    }
+    setIngredients((rows) => [...rows, ""]);
+  }
+
+  function removeIngredient(index: number) {
+    if (ingredients.length === 1) {
+      return;
+    }
+    setIngredients((rows) => rows.filter((_, rowIndex) => rowIndex !== index));
+  }
+
+  function ingredientsText(rows: string[]) {
+    const lines = rows.map((row) => row.trim()).filter((row) => row.length > 0);
+    if (lines.length === 0) {
+      return "";
+    }
+    const text = lines.join("\n");
+    return lines.length === 1 ? `${text}\n` : text;
+  }
 
   function setCropping(next: boolean) {
     croppingRef.current = next;
@@ -257,6 +289,7 @@ export default function MealCreateForm() {
     submittingRef.current = true;
     setIsSubmitting(true);
     const formData = new FormData(event.currentTarget);
+    formData.set("ingredients", ingredientsText(ingredients));
     const fields = validateMealFields(
       mealFieldInput(formData, withPendingTag(tags, tagDraft)),
     );
@@ -286,7 +319,7 @@ export default function MealCreateForm() {
     formData.set("title", fields.title);
     formData.set("summary", fields.summary);
     formData.set("instructions", fields.instructions);
-    formData.set("ingredients", fields.ingredients);
+    formData.set("ingredients", ingredientsText(ingredients));
     formData.set("creator", fields.creator);
     formData.set("creator_email", fields.creatorEmail);
     formData.set("tags", fields.tags);
@@ -479,51 +512,66 @@ export default function MealCreateForm() {
           </div>
         </div>
 
-        <div className="grid gap-6 md:grid-cols-2">
-          <div>
-            <label htmlFor="ingredients" className={labelClassName}>
-              Ingredients
-            </label>
-            <textarea
-              name="ingredients"
-              required
-              id="ingredients"
-              rows={8}
-              placeholder={"200g pasta\n2 cloves garlic\n1 can tomatoes"}
-              className={`${fieldClassName} ${errorField === "ingredients" ? "border-[#f9572a]/40" : ""}`}
-              aria-invalid={errorField === "ingredients"}
-              aria-describedby={
-                errorField === "ingredients" ? "meal-form-error" : undefined
-              }
-              value={ingredients}
-              onChange={(event) => {
-                setIngredients(event.target.value);
-                clearError();
-              }}
-            />
-          </div>
-          <div>
-            <label htmlFor="instructions" className={labelClassName}>
-              Instructions
-            </label>
-            <textarea
-              name="instructions"
-              id="instructions"
-              required
-              rows={8}
-              placeholder="Describe each step, one after another."
-              className={`${fieldClassName} resize-y ${errorField === "instructions" ? "border-[#f9572a]/40" : ""}`}
-              aria-invalid={errorField === "instructions"}
-              aria-describedby={
-                errorField === "instructions" ? "meal-form-error" : undefined
-              }
-              value={instructions}
-              onChange={(event) => {
-                setInstructions(event.target.value);
-                clearError();
-              }}
-            />
-          </div>
+        <div>
+          <label className={labelClassName}>Ingredients</label>
+          <ul className="m-0 mt-2 flex list-none flex-col gap-2 p-0">
+            {ingredients.map((ingredient, index) => (
+              <li key={index} className="flex gap-2">
+                <input
+                  type="text"
+                  value={ingredient}
+                  placeholder="1 cup flour, sifted"
+                  aria-label={`Ingredient ${index + 1}`}
+                  className={fieldClassName}
+                  onChange={(event) => {
+                    updateIngredient(index, event.target.value);
+                    clearError();
+                  }}
+                />
+                <button
+                  type="button"
+                  onClick={() => removeIngredient(index)}
+                  disabled={ingredients.length === 1}
+                  className="disabled:opacity-50"
+                >
+                  Remove
+                </button>
+              </li>
+            ))}
+          </ul>
+          <button
+            type="button"
+            onClick={addIngredient}
+            disabled={
+              ingredients.length === 10 ||
+              ingredients.some((ingredient) => ingredient.trim() === "")
+            }
+            className="disabled:opacity-50"
+          >
+            Add ingredient
+          </button>
+        </div>
+        <div>
+          <label htmlFor="instructions" className={labelClassName}>
+            Instructions
+          </label>
+          <textarea
+            name="instructions"
+            id="instructions"
+            required
+            rows={8}
+            placeholder="Describe each step, one after another."
+            className={`${fieldClassName} resize-y ${errorField === "instructions" ? "border-[#f9572a]/40" : ""}`}
+            aria-invalid={errorField === "instructions"}
+            aria-describedby={
+              errorField === "instructions" ? "meal-form-error" : undefined
+            }
+            value={instructions}
+            onChange={(event) => {
+              setInstructions(event.target.value);
+              clearError();
+            }}
+          />
         </div>
 
         <div>

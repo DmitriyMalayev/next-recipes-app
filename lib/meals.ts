@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 import sql from "better-sqlite3";
 import { Metadata } from "next";
 import { notFound } from "next/navigation";
+const TEN_MINUTES_MS = 10 * 60 * 1000;
 import { cache } from "react";
 function projectRoot(start: string) {
   let dir = path.resolve(start);
@@ -17,12 +18,34 @@ function projectRoot(start: string) {
   throw new Error(`Could not find package.json above ${start}`);
 }
 export const root = projectRoot(fileURLToPath(import.meta.url));
+const uploadsPath = path.join(root, "public", "uploads");
 
 const db = sql(path.join(root, "data", "meals.db"));
+db.prepare(
+  `
+  CREATE TABLE IF NOT EXISTS meals (
+    slug TEXT PRIMARY KEY,
+    title TEXT NOT NULL,
+    image TEXT NOT NULL,
+    summary TEXT NOT NULL,
+    instructions TEXT NOT NULL,
+    creator TEXT NOT NULL,
+    creator_email TEXT NOT NULL,
+    tags TEXT NOT NULL,
+    ingredients TEXT NOT NULL,
+    spoonacular_id INTEGER,
+    source_name TEXT,
+    source_url TEXT,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+  )
+`,
+).run();
 
 db.pragma("busy_timeout = 5000");
 ensureSpoonacularColumn();
 removeStoredSpoonacularText();
+sweepOrphanedUploads();
 
 const getAllMeals = db.prepare("SELECT * FROM meals");
 const getMealBySlug = db.prepare("SELECT * FROM meals WHERE slug = ?");
@@ -137,7 +160,6 @@ function ensureSpoonacularColumn() {
 }
 
 function removeStoredSpoonacularText() {
-
   const copies = db
     .prepare(
       "SELECT image FROM meals WHERE creator = 'Spoonacular' AND creator_email = 'saved@example.com' AND spoonacular_id IS NULL",
@@ -156,7 +178,31 @@ function removeStoredSpoonacularText() {
        AND (summary <> '' OR instructions <> '' OR ingredients <> '' OR tags <> '')`,
   ).run();
 }
+function sweepOrphanedUploads() {
+  if (!fs.existsSync(uploadsPath)) {
+    return;
+  }
+  const referenced = Array.from(
+    new Set(
+      db
+        .prepare("SELECT image FROM meals WHERE image LIKE '/uploads/%'")
+        .all() as { image: string }[],
+    ).values(),
+  ).map((row) => row.image);
+  const now = Date.now();
+  for (const name of fs.readdirSync(uploadsPath)) {
+    const storedPath = `/uploads/${name}`;
+    if (referenced.includes(storedPath)) {
+      continue;
+    }
+    const stat = fs.statSync(path.join(uploadsPath, name));
 
+    if (now - stat.mtimeMs < TEN_MINUTES_MS) {
+      continue;
+    }
+    fs.rmSync(path.join(uploadsPath, name));
+  }
+}
 function deleteUploadedImage(image: string) {
   const prefix = "/uploads/";
   if (!image.startsWith(prefix)) {

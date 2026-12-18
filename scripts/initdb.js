@@ -6,6 +6,7 @@ mkdirSync(path.join(__dirname, "..", "data"), { recursive: true });
 const db = sql(path.join(__dirname, "..", "data", "meals.db"));
 db.pragma("busy_timeout = 5000");
 
+// sample data for the database and what runs on seed script
 const dummyMeals = [
   {
     title: "Juicy Cheese Burger",
@@ -17,7 +18,7 @@ const dummyMeals = [
     creator: "John Doe",
     creator_email: "john.doe@example.com",
     tags: "burger, cheese, beef, toasted bun",
-    ingredients: "beef, cheese, bun, ketchup, mustard, lettuce, tomato",
+    ingredients: "beef\ncheese\nbun\nketchup\nmustard\nlettuce\ntomato",
   },
   {
     title: "Spicy Curry",
@@ -29,7 +30,7 @@ const dummyMeals = [
     creator: "Dmitriy",
     creator_email: "dmitriy@example.com",
     tags: "curry, warm spices, creamy coconut sauce",
-    ingredients: "curry, vegetables, coconut sauce, rice",
+    ingredients: "curry\nvegetables\ncoconut sauce\nrice",
   },
   {
     title: "Classic Mac and Cheese",
@@ -41,7 +42,7 @@ const dummyMeals = [
     creator: "Laura",
     creator_email: "laura@example.com",
     tags: "mac and cheese, cheddar sauce, pasta",
-    ingredients: "pasta, cheddar sauce, milk, butter, cheese",
+    ingredients: "pasta\ncheddar sauce\nmilk\nbutter\ncheese",
   },
   {
     title: "Homemade Pizza",
@@ -53,7 +54,7 @@ const dummyMeals = [
     creator: "Mario",
     creator_email: "mario@example.com",
     tags: "pizza, tomato, cheese, fresh herbs",
-    ingredients: "dough, tomato, cheese, herbs",
+    ingredients: "dough\ntomato\ncheese\nherbs",
   },
   {
     title: "Wiener Schnitzel",
@@ -65,7 +66,7 @@ const dummyMeals = [
     creator: "Franz",
     creator_email: "franz@example.com",
     tags: "wiener schnitzel, crispy breaded cutlet, lemon",
-    ingredients: "cutlet, breadcrumbs, lemon",
+    ingredients: "cutlet\nbreadcrumbs\nlemon",
   },
   {
     title: "Fresh Tomato Salad",
@@ -77,7 +78,7 @@ const dummyMeals = [
     creator: "Sophia",
     creator_email: "sophia@example.com",
     tags: "fresh tomato salad, ripe tomatoes, olive oil, basil",
-    ingredients: "tomatoes, olive oil, salt, basil",
+    ingredients: "tomatoes\nolive oil\nsalt\nbasil",
   },
 ];
 
@@ -142,16 +143,9 @@ function initData() {
 )
 `);
 
-  const slugTaken = db.prepare(
-    `SELECT 1 FROM meals WHERE slug = ? OR slug LIKE ?`,
-  );
-
   try {
     db.exec("BEGIN IMMEDIATE");
     for (const meal of dummyMeals) {
-      if (slugTaken.get(meal.slug, meal.slug + "-%")) {
-        continue;
-      }
       stmt.run(meal);
     }
     db.exec("COMMIT");

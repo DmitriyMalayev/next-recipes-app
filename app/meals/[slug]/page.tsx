@@ -71,20 +71,24 @@ async function MealDetails({ params }: { params: Promise<{ slug: string }> }) {
   if (meal.spoonacular_id == null) {
     text = localRecipeText(meal);
   } else {
-    const loaded = await fetchSpoonacularRecipe(meal.spoonacular_id);
-    if (loaded == null) {
-      text = emptySpoonacularRecipeText;
-    } else if (loaded.kind === "cached") {
-      text = loaded.text;
-    } else {
-      try {
+    try {
+      const loaded = await fetchSpoonacularRecipe(meal.spoonacular_id);
+      if (loaded == null) {
+        text = emptySpoonacularRecipeText;
+      } else if (loaded.kind === "cached") {
+        text = loaded.text;
+      } else {
         text = recipeTextFromBody(
           meal.spoonacular_id,
           await loaded.response.json(),
         );
-      } catch (error) {
+      }
+    } catch (error) {
+      if (error instanceof TypeError || error instanceof SyntaxError) {
         console.error(error);
         detailsError = true;
+      } else {
+        throw error;
       }
     }
   }

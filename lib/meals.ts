@@ -19,8 +19,10 @@ function projectRoot(start: string) {
 }
 export const root = projectRoot(fileURLToPath(import.meta.url));
 const uploadsPath = path.join(root, "public", "uploads");
+const dataDir = path.join(root, "data");
 
-const db = sql(path.join(root, "data", "meals.db"));
+fs.mkdirSync(dataDir, { recursive: true });
+const db = sql(path.join(dataDir, "meals.db"));
 db.prepare(
   `
   CREATE TABLE IF NOT EXISTS meals (

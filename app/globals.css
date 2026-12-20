@@ -1,10 +1,9 @@
 @import "tailwindcss";
 
-@theme {
-  --font-sans: "Quicksand", sans-serif;
-  --font-display: "Montserrat", sans-serif;
+@theme inline {
+  --font-sans: var(--font-sans);
+  --font-display: var(--font-display);
 }
-
 body {
   background: radial-gradient(#282c34, #282c34);
   color: #ddd8d8;

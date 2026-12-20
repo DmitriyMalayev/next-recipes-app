@@ -1,5 +1,7 @@
 import "./globals.css";
 import Header from "@/components/header";
+import { Montserrat, Quicksand } from "next/font/google";
+
 export const metadata = {
   title: "Recipes and Foods App",
   description: "A collection of recipes and foods.",
@@ -7,8 +9,18 @@ export const metadata = {
     icon: "/favicon.ico",
   },
 };
-
-
+const quicksand = Quicksand({
+  subsets: ["latin"],
+  weight: ["400", "600", "700"],
+  display: "swap",
+  variable: "--font-sans",
+});
+const montserrat = Montserrat({
+  subsets: ["latin"],
+  weight: ["400", "700"],
+  display: "swap",
+  variable: "--font-display",
+});
 export default function RootLayout({
   children,
 }: {
@@ -16,13 +28,7 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en">
-      <head>
-        <link
-          rel="stylesheet"
-          href="https://fonts.googleapis.com/css2?family=Quicksand:wght@400;600;700&family=Montserrat:wght@400;700&display=swap"
-        />
-      </head>
-      <body>
+      <body className={`${quicksand.variable} ${montserrat.variable}`}>
         <Header />
         {children}
       </body>

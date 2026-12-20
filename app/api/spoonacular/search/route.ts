@@ -56,7 +56,6 @@ export async function GET(request: NextRequest) {
   if (/^\d+$/.test(maxReadyTime)) {
     url.searchParams.set("maxReadyTime", maxReadyTime);
   }
-
   try {
     const response = await fetch(url, {
       headers: { "x-api-key": apiKey },

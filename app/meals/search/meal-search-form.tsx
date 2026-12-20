@@ -19,7 +19,6 @@ export default function MealSearchForm() {
   const [q, setQ] = useState("pasta");
   const [diet, setDiet] = useState("");
   const [cuisine, setCuisine] = useState("");
-  const [minReadyTime, setMinReadyTime] = useState("");
   const [maxReadyTime, setMaxReadyTime] = useState("");
   const [recipes, setRecipes] = useState<RecipeHit[]>([]);
   const [message, setMessage] = useState<string | null>(null);
@@ -31,11 +30,11 @@ export default function MealSearchForm() {
     const params = new URLSearchParams({ q });
     if (diet) params.set("diet", diet);
     if (cuisine) params.set("cuisine", cuisine);
-    if (minReadyTime) params.set("minReadyTime", minReadyTime);
     if (maxReadyTime) params.set("maxReadyTime", maxReadyTime);
     const response = await fetch("/api/spoonacular/search?" + params);
     if (!response.ok) {
       setMessage("Response Failed");
+
       return;
     }
     const data = await response.json();
@@ -141,18 +140,6 @@ export default function MealSearchForm() {
           </div>
         </div>
         <div className="grid gap-6 md:grid-cols-2">
-          <div>
-            <label htmlFor="minReadyTime" className={labelClassName}>
-              Min minutes
-            </label>
-            <input
-              id="minReadyTime"
-              value={minReadyTime}
-              type="number"
-              className={fieldClassName}
-              onChange={(event) => setMinReadyTime(event.target.value)}
-            />
-          </div>
           <div>
             <label htmlFor="maxReadyTime" className={labelClassName}>
               Max minutes

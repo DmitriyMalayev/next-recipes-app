@@ -81,14 +81,21 @@ export function recipeTextFromBody(
 export async function getSpoonacularRecipeText(
   id: number,
 ): Promise<SpoonacularRecipeText> {
-  const loaded = await fetchSpoonacularRecipe(id);
-  if (loaded == null) {
-    return emptySpoonacularRecipeText;
+  try {
+    const loaded = await fetchSpoonacularRecipe(id);
+    if (loaded == null) {
+      return emptySpoonacularRecipeText;
+    }
+    if (loaded.kind === "cached") {
+      return loaded.text;
+    }
+    return recipeTextFromBody(id, await loaded.response.json());
+  } catch (error) {
+    if (error instanceof TypeError || error instanceof SyntaxError) {
+      return emptySpoonacularRecipeText;
+    }
+    throw error;
   }
-  if (loaded.kind === "cached") {
-    return loaded.text;
-  }
-  return recipeTextFromBody(id, await loaded.response.json());
 }
 
 function ingredientLines(items: { original?: string }[] | undefined) {

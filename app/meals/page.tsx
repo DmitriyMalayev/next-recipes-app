@@ -17,6 +17,7 @@ async function CardDescription({ meal }: { meal: Meal }) {
   if (meal.spoonacular_id == null) {
     return <CardSummary summary={meal.summary} />;
   }
+
   const text = await getSpoonacularRecipeText(meal.spoonacular_id);
   return <CardSummary summary={text.summary} />;
 }

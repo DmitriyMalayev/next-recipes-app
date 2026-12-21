@@ -15,6 +15,37 @@ const labelClassName = "block text-sm font-semibold text-[#cfa69b]";
 const fieldClassName =
   "mt-2 w-full rounded-lg border border-[#4a3b32] bg-[#1c1614] px-4 py-3 text-base text-[#ddd6cb] outline-none transition placeholder:text-[#8d746b] focus:border-[#ffc905] focus:ring-2 focus:ring-[#ffc905]/30";
 
+const SEARCH_FALLBACK = "The search could not be completed. Try again.";
+const SAVE_FALLBACK = "The recipe could not be saved. Try again.";
+
+const SEARCH_MESSAGES: Record<string, string> = {
+  "Missing query": "Enter a search word.",
+  "Missing API key": "Search is unavailable right now. Try again later.",
+  "Spoonacular request failed": "Spoonacular could not be reached. Try again.",
+};
+
+const SAVE_MESSAGES: Record<string, string> = {
+  "Missing recipe": "This recipe is missing details needed to save it.",
+  "Recipe has no title": "This recipe has no title that can be saved.",
+  "Could not save the recipe": SAVE_FALLBACK,
+};
+
+async function readFailureMessage(
+  response: Response,
+  messages: Record<string, string>,
+  fallback: string,
+) {
+  try {
+    const data = (await response.json()) as { message?: unknown };
+    if (typeof data.message === "string" && messages[data.message]) {
+      return messages[data.message];
+    }
+  } catch {
+    return fallback;
+  }
+  return fallback;
+}
+
 export default function RecipeSearchForm() {
   const [q, setQ] = useState("pasta");
   const [diet, setDiet] = useState("");
@@ -23,6 +54,7 @@ export default function RecipeSearchForm() {
   const [recipes, setRecipes] = useState<RecipeHit[]>([]);
   const [message, setMessage] = useState<string | null>(null);
   const [savedSlug, setSavedSlug] = useState<string | null>(null);
+  const [hasSearched, setHasSearched] = useState(false);
 
   async function handleSearchClick() {
     setMessage(null);
@@ -31,35 +63,47 @@ export default function RecipeSearchForm() {
     if (diet) params.set("diet", diet);
     if (cuisine) params.set("cuisine", cuisine);
     if (maxReadyTime) params.set("maxReadyTime", maxReadyTime);
-    const response = await fetch("/api/spoonacular/search?" + params);
-    if (!response.ok) {
-      setMessage("Response Failed");
-
-      return;
+    try {
+      const response = await fetch("/api/spoonacular/search?" + params);
+      if (!response.ok) {
+        setMessage(
+          await readFailureMessage(response, SEARCH_MESSAGES, SEARCH_FALLBACK),
+        );
+        return;
+      }
+      const data = await response.json();
+      setRecipes(Array.isArray(data.results) ? data.results : []);
+      setHasSearched(true);
+    } catch {
+      setMessage(SEARCH_FALLBACK);
     }
-    const data = await response.json();
-    setRecipes(Array.isArray(data.results) ? data.results : []);
   }
 
   async function handleSaveClick(recipe: RecipeHit) {
     setMessage(null);
-    const response = await fetch("/api/spoonacular/save", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({
-        id: recipe.id,
-        title: recipe.title,
-        image: recipe.image ?? "",
-        sourceName: recipe.sourceName ?? "Spoonacular",
-        sourceUrl: recipe.sourceUrl ?? null,
-      }),
-    });
-    if (!response.ok) {
-      setMessage("save failed");
-      return;
+    try {
+      const response = await fetch("/api/spoonacular/save", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          id: recipe.id,
+          title: recipe.title,
+          image: recipe.image ?? "",
+          sourceName: recipe.sourceName ?? "Spoonacular",
+          sourceUrl: recipe.sourceUrl ?? null,
+        }),
+      });
+      if (!response.ok) {
+        setMessage(
+          await readFailureMessage(response, SAVE_MESSAGES, SAVE_FALLBACK),
+        );
+        return;
+      }
+      const data = await response.json();
+      setSavedSlug(typeof data.slug === "string" ? data.slug : null);
+    } catch {
+      setMessage(SAVE_FALLBACK);
     }
-    const data = await response.json();
-    setSavedSlug(typeof data.slug === "string" ? data.slug : null);
   }
 
   return (
@@ -211,6 +255,14 @@ export default function RecipeSearchForm() {
             </li>
           ))}
         </ul>
+      ) : hasSearched && !message ? (
+        <p
+          role="status"
+          className="mx-auto mt-8 max-w-2xl rounded-lg bg-linear-to-r from-[#2c1e19] to-[#25200f] px-6 py-8 text-center text-[1.05rem] leading-relaxed text-[#ddd6cb] shadow-[0_0_12px_rgba(0,0,0,0.3)]"
+        >
+          No recipes matched that search. Try a different word, diet, cuisine,
+          or time.
+        </p>
       ) : null}
     </main>
   );

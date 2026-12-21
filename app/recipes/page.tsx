@@ -84,6 +84,8 @@ function RecipeCard({ recipe }: { recipe: Recipe }) {
 }
 
 export default function RecipesPage() {
+  const recipes = getRecipes();
+
   return (
     <main className="mx-auto w-full max-w-6xl px-6 pb-20">
       <header className="mx-auto max-w-3xl pt-16 pb-12 text-center">
@@ -109,13 +111,24 @@ export default function RecipesPage() {
           </Link>
         </div>
       </header>
-      <ul className="m-0 grid list-none grid-cols-1 gap-8 p-0 sm:grid-cols-2 lg:grid-cols-3">
-        {getRecipes().map((recipe) => (
-          <li key={recipe.slug} className="flex">
-            <RecipeCard recipe={recipe} />
-          </li>
-        ))}
-      </ul>
+      {recipes.length === 0 ? (
+        <div className="mx-auto max-w-2xl rounded-lg bg-linear-to-r from-[#2c1e19] to-[#25200f] px-6 py-10 text-center text-[#ddd6cb] shadow-[0_0_12px_rgba(0,0,0,0.3)]">
+          <h2 className="mb-3 font-display text-2xl font-bold text-white">
+            No recipes yet
+          </h2>
+          <p className="m-0 text-[1.05rem] leading-relaxed">
+            Add a recipe of your own, or find one and save it here.
+          </p>
+        </div>
+      ) : (
+        <ul className="m-0 grid list-none grid-cols-1 gap-8 p-0 sm:grid-cols-2 lg:grid-cols-3">
+          {recipes.map((recipe) => (
+            <li key={recipe.slug} className="flex">
+              <RecipeCard recipe={recipe} />
+            </li>
+          ))}
+        </ul>
+      )}
     </main>
   );
 }

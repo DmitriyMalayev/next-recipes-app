@@ -1,5 +1,5 @@
 import * as z from "zod";
-import { stripInvisible } from "./meal-create-form-utils";
+import { stripInvisible } from "./recipe-create-form-utils";
 
 const fieldOrder = [
   "title",
@@ -19,7 +19,7 @@ function requiredText(message: string) {
     .min(1, message);
 }
 
-export const mealFieldsSchema = z.object({
+export const recipeFieldsSchema = z.object({
   title: requiredText("Title is required"),
   summary: requiredText("Summary is required"),
   creator: requiredText("Creator is required"),
@@ -40,12 +40,12 @@ export const mealFieldsSchema = z.object({
     .min(1, "Please enter at least one tag."),
 });
 
-export type MealFieldInput = z.input<typeof mealFieldsSchema>;
-export type MealFieldValues = z.output<typeof mealFieldsSchema>;
+export type RecipeFieldInput = z.input<typeof recipeFieldsSchema>;
+export type RecipeFieldValues = z.output<typeof recipeFieldsSchema>;
 
-export type MealFieldResult =
+export type RecipeFieldResult =
   | { ok: false; message: string; field?: string }
-  | ({ ok: true } & MealFieldValues);
+  | ({ ok: true } & RecipeFieldValues);
 
 function firstIssue(error: z.ZodError) {
   const root = error.issues.find((item) => item.path.length === 0);
@@ -61,8 +61,8 @@ function firstIssue(error: z.ZodError) {
   return { message: "Check the form and try again." };
 }
 
-export function validateMealFields(fields: MealFieldInput): MealFieldResult {
-  const parsed = mealFieldsSchema.safeParse(fields);
+export function validateRecipeFields(fields: RecipeFieldInput): RecipeFieldResult {
+  const parsed = recipeFieldsSchema.safeParse(fields);
   if (!parsed.success) {
     const issue = firstIssue(parsed.error);
     return { ok: false, message: issue.message, field: issue.field };

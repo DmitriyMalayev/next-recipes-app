@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Suspense } from "react";
 
-const NAV_HREFS = ["/meals", "/meals/create", "/community"];
+const NAV_HREFS = ["/recipes", "/recipes/create", "/community"];
 
 interface NavLinkProps {
   href: string;

@@ -79,7 +79,7 @@ export function withPendingTag(tags: string[], draft: string) {
   return submittedTags;
 }
 
-export function mealFieldInput(formData: FormData, tags: string[]) {
+export function recipeFieldInput(formData: FormData, tags: string[]) {
   return {
     title: String(formData.get("title") ?? ""),
     summary: String(formData.get("summary") ?? ""),

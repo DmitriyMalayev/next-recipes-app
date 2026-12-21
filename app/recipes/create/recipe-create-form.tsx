@@ -2,25 +2,25 @@
 
 import { useEffect, useRef, useState } from "react";
 import Cropper, { type Area } from "react-easy-crop";
-import { createMealAction } from "./actions";
-import { validateMealFields } from "./validation";
+import { createRecipeAction } from "./actions";
+import { validateRecipeFields } from "./validation";
 
 import {
   cropOutputSize,
   cropViewMoved,
   isRedirectError,
-  mealFieldInput,
+  recipeFieldInput,
   mergeTags,
   splitTagDraft,
   tagsFromText,
   withPendingTag,
-} from "./meal-create-form-utils";
+} from "./recipe-create-form-utils";
 
 const labelClassName = "block text-sm font-semibold text-[#cfa69b]";
 const fieldClassName =
   "mt-2 w-full rounded-lg border border-[#4a3b32] bg-[#1c1614] px-4 py-3 text-base text-[#ddd6cb] outline-none transition placeholder:text-[#8d746b] focus:border-[#ffc905] focus:ring-2 focus:ring-[#ffc905]/30";
 
-export default function MealCreateForm() {
+export default function RecipeCreateForm() {
   const [ingredients, setIngredients] = useState<string[]>([""]);
   const [title, setTitle] = useState("");
   const [summary, setSummary] = useState("");
@@ -263,7 +263,7 @@ export default function MealCreateForm() {
         return;
       }
 
-      const file = new File([blob], "meal.jpg", { type: "image/jpeg" });
+      const file = new File([blob], "recipe.jpg", { type: "image/jpeg" });
       setCroppedFile(file);
       replaceCroppedPreview(URL.createObjectURL(file));
       confirmedViewRef.current = view;
@@ -290,8 +290,8 @@ export default function MealCreateForm() {
     setIsSubmitting(true);
     const formData = new FormData(event.currentTarget);
     formData.set("ingredients", ingredientsText(ingredients));
-    const fields = validateMealFields(
-      mealFieldInput(formData, withPendingTag(tags, tagDraft)),
+    const fields = validateRecipeFields(
+      recipeFieldInput(formData, withPendingTag(tags, tagDraft)),
     );
 
     if (!fields.ok) {
@@ -325,7 +325,7 @@ export default function MealCreateForm() {
     formData.set("tags", fields.tags);
     formData.set("image", croppedFile);
     try {
-      const result = await createMealAction(formData);
+      const result = await createRecipeAction(formData);
       if (!result.success) {
         showError(result.message, result.field ?? null);
         endSubmit();
@@ -368,7 +368,7 @@ export default function MealCreateForm() {
             accept="image/png, image/jpeg"
             aria-invalid={errorField === "image"}
             aria-describedby={
-              errorField === "image" ? "meal-form-error" : undefined
+              errorField === "image" ? "recipe-form-error" : undefined
             }
             className="mt-2 block text-sm text-[#ddd6cb]"
             onChange={handleImageChange}
@@ -439,7 +439,7 @@ export default function MealCreateForm() {
             className={`${fieldClassName} ${errorField === "title" ? "border-[#f9572a]/40" : ""}`}
             aria-invalid={errorField === "title"}
             aria-describedby={
-              errorField === "title" ? "meal-form-error" : undefined
+              errorField === "title" ? "recipe-form-error" : undefined
             }
             value={title}
             onChange={(event) => {
@@ -462,7 +462,7 @@ export default function MealCreateForm() {
             className={`${fieldClassName} resize-y ${errorField === "summary" ? "border-[#f9572a]/40" : ""}`}
             aria-invalid={errorField === "summary"}
             aria-describedby={
-              errorField === "summary" ? "meal-form-error" : undefined
+              errorField === "summary" ? "recipe-form-error" : undefined
             }
             value={summary}
             onChange={(event) => {
@@ -486,7 +486,7 @@ export default function MealCreateForm() {
               className={`${fieldClassName} ${errorField === "creator" ? "border-[#f9572a]/40" : ""}`}
               aria-invalid={errorField === "creator"}
               aria-describedby={
-                errorField === "creator" ? "meal-form-error" : undefined
+                errorField === "creator" ? "recipe-form-error" : undefined
               }
               onChange={() => clearError()}
             />
@@ -505,7 +505,7 @@ export default function MealCreateForm() {
               className={`${fieldClassName} ${errorField === "creatorEmail" ? "border-[#f9572a]/40" : ""}`}
               aria-invalid={errorField === "creatorEmail"}
               aria-describedby={
-                errorField === "creatorEmail" ? "meal-form-error" : undefined
+                errorField === "creatorEmail" ? "recipe-form-error" : undefined
               }
               onChange={() => clearError()}
             />
@@ -564,7 +564,7 @@ export default function MealCreateForm() {
             className={`${fieldClassName} resize-y ${errorField === "instructions" ? "border-[#f9572a]/40" : ""}`}
             aria-invalid={errorField === "instructions"}
             aria-describedby={
-              errorField === "instructions" ? "meal-form-error" : undefined
+              errorField === "instructions" ? "recipe-form-error" : undefined
             }
             value={instructions}
             onChange={(event) => {
@@ -613,7 +613,7 @@ export default function MealCreateForm() {
               className={`min-w-32 flex-1 bg-transparent py-1 text-base text-[#ddd6cb] outline-none placeholder:text-[#8d746b] ${errorField === "tags" ? "border-[#f9572a]/40" : ""}`}
               aria-invalid={errorField === "tags"}
               aria-describedby={
-                errorField === "tags" ? "meal-form-error" : undefined
+                errorField === "tags" ? "recipe-form-error" : undefined
               }
             />
           </div>
@@ -625,7 +625,7 @@ export default function MealCreateForm() {
 
         {error && (
           <p
-            id="meal-form-error"
+            id="recipe-form-error"
             role="alert"
             className="m-0 rounded-lg border border-[#f9572a]/40 bg-[#f9572a]/10 px-4 py-3 text-sm text-[#ffb4a2]"
           >

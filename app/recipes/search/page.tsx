@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 
-import MealSearchForm from "@/app/meals/search/meal-search-form";
+import RecipeSearchForm from "@/app/recipes/search/recipe-search-form";
 
 export const metadata: Metadata = {
   title: "Find a recipe",
@@ -8,5 +8,5 @@ export const metadata: Metadata = {
 };
 
 export default function FindRecipePage() {
-  return <MealSearchForm />;
+  return <RecipeSearchForm />;
 }

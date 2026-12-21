@@ -2,12 +2,13 @@ const { mkdirSync } = require("fs");
 const path = require("path");
 const sql = require("better-sqlite3");
 
-mkdirSync(path.join(__dirname, "..", "data"), { recursive: true });
-const db = sql(path.join(__dirname, "..", "data", "meals.db"));
+const dataDir = path.join(__dirname, "..", "data");
+mkdirSync(dataDir, { recursive: true });
+const db = sql(path.join(dataDir, "recipes.db"));
 db.pragma("busy_timeout = 5000");
 
 // sample data for the database and what runs on seed script
-const dummyMeals = [
+const dummyRecipes = [
   {
     title: "Juicy Cheese Burger",
     slug: "juicy-cheese-burger",
@@ -84,7 +85,7 @@ const dummyMeals = [
 
 db.prepare(
   `
-  CREATE TABLE IF NOT EXISTS meals (
+  CREATE TABLE IF NOT EXISTS recipes (
     slug TEXT PRIMARY KEY,
     title TEXT NOT NULL,
     image TEXT NOT NULL,
@@ -103,23 +104,23 @@ db.prepare(
 `,
 ).run();
 
-const mealColumns = db.prepare("PRAGMA table_info(meals)").all();
-if (!mealColumns.some((column) => column.name === "spoonacular_id")) {
-  db.exec("ALTER TABLE meals ADD COLUMN spoonacular_id INTEGER");
+const recipeColumns = db.prepare("PRAGMA table_info(recipes)").all();
+if (!recipeColumns.some((column) => column.name === "spoonacular_id")) {
+  db.exec("ALTER TABLE recipes ADD COLUMN spoonacular_id INTEGER");
 }
-if (!mealColumns.some((column) => column.name === "source_name")) {
-  db.exec("ALTER TABLE meals ADD COLUMN source_name TEXT");
+if (!recipeColumns.some((column) => column.name === "source_name")) {
+  db.exec("ALTER TABLE recipes ADD COLUMN source_name TEXT");
 }
-if (!mealColumns.some((column) => column.name === "source_url")) {
-  db.exec("ALTER TABLE meals ADD COLUMN source_url TEXT");
+if (!recipeColumns.some((column) => column.name === "source_url")) {
+  db.exec("ALTER TABLE recipes ADD COLUMN source_url TEXT");
 }
 db.exec(
-  "CREATE UNIQUE INDEX IF NOT EXISTS meals_spoonacular_id ON meals (spoonacular_id) WHERE spoonacular_id IS NOT NULL",
+  "CREATE UNIQUE INDEX IF NOT EXISTS recipes_spoonacular_id ON recipes (spoonacular_id) WHERE spoonacular_id IS NOT NULL",
 );
 
 function initData() {
-  const stmt = db.prepare(`
-    INSERT OR REPLACE INTO meals (
+  const insertRecipe = db.prepare(`
+    INSERT INTO recipes (
       slug,
       title,
       image,
@@ -142,11 +143,17 @@ function initData() {
   @ingredients
 )
 `);
+  const sampleTaken = db.prepare(
+    "SELECT 1 FROM recipes WHERE slug = ? OR slug LIKE ? ESCAPE '\\' LIMIT 1",
+  );
 
   try {
     db.exec("BEGIN IMMEDIATE");
-    for (const meal of dummyMeals) {
-      stmt.run(meal);
+    for (const recipe of dummyRecipes) {
+      if (sampleTaken.get(recipe.slug, `${recipe.slug}-%`)) {
+        continue;
+      }
+      insertRecipe.run(recipe);
     }
     db.exec("COMMIT");
   } catch (error) {

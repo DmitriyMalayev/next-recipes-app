@@ -19,6 +19,6 @@
     "**/.DS_Store": true,
     "**/.env": true,
     "**/.env.*": true,
-    "data/meals.db": true
+    "data/recipes.db": true
   }
 }

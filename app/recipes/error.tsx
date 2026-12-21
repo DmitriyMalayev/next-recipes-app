@@ -1,6 +1,6 @@
 "use client";
 
-export default function MealsError({
+export default function RecipesError({
   error,
   retry,
 }: {
@@ -16,7 +16,7 @@ export default function MealsError({
         Something went wrong
       </h1>
       <p className="mb-2 text-[1.15rem] leading-[1.6] text-[#ddd6cb]">
-        This meals page could not be loaded.
+        This page could not be loaded.
       </p>
       <p className="mb-8 text-sm text-[#ddd6cb]">{message}</p>
       <button

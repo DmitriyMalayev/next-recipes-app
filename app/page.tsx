@@ -10,13 +10,13 @@ export const metadata: Metadata = {
 const steps = [
   {
     title: "Discover",
-    text: "Browse meals shared by cooks from around the world.",
-    href: "/meals",
+    text: "Browse recipes shared by cooks from around the world.",
+    href: "/recipes",
   },
   {
     title: "Create",
     text: "Post a recipe you love so others can cook it too.",
-    href: "/meals/create",
+    href: "/recipes/create",
   },
   {
     title: "Connect",
@@ -47,10 +47,10 @@ export default function Home() {
               Join the Community
             </Link>
             <Link
-              href="/meals"
+              href="/recipes"
               className="w-fit rounded-full px-5 py-2.5 font-semibold text-[#ffc905] no-underline ring-1 ring-[#ffc905] transition hover:bg-[#ffc905] hover:text-[#f9572a] focus-visible:text-[#f9572a]"
             >
-              Explore Meals
+              Explore Recipes
             </Link>
           </div>
         </div>

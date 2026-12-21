@@ -3,10 +3,10 @@ import { unstable_rethrow } from "next/navigation";
 import { type NextRequest } from "next/server";
 import slugify from "slugify";
 import {
-  createMeal,
-  getMealBySpoonacularId,
-  updateMealSource,
-} from "@/lib/meals";
+  createRecipe,
+  getRecipeBySpoonacularId,
+  updateRecipeSource,
+} from "@/lib/recipes";
 
 export async function POST(request: NextRequest) {
   const body = await request.json().catch(() => null);
@@ -26,15 +26,15 @@ export async function POST(request: NextRequest) {
     typeof body?.sourceName === "string" ? body.sourceName : "Spoonacular";
   const sourceUrl = httpSourceUrl(body?.sourceUrl);
 
-  const existing = getMealBySpoonacularId(id);
+  const existing = getRecipeBySpoonacularId(id);
   if (existing) {
-    updateMealSource(existing.slug, sourceName, sourceUrl);
-    revalidatePath("/meals");
-    revalidatePath(`/meals/${existing.slug}`);
+    updateRecipeSource(existing.slug, sourceName, sourceUrl);
+    revalidatePath("/recipes");
+    revalidatePath(`/recipes/${existing.slug}`);
     return Response.json({ slug: existing.slug });
   }
   try {
-    const savedSlug = createMeal({
+    const savedSlug = createRecipe({
       slug,
       title,
       image,
@@ -49,16 +49,16 @@ export async function POST(request: NextRequest) {
       source_url: sourceUrl,
       
     });
-    revalidatePath("/meals");
-    revalidatePath(`/meals/${savedSlug}`);
+    revalidatePath("/recipes");
+    revalidatePath(`/recipes/${savedSlug}`);
     return Response.json({ slug: savedSlug });
   } catch (error) {
     unstable_rethrow(error);
-    const saved = getMealBySpoonacularId(id);
+    const saved = getRecipeBySpoonacularId(id);
     if (saved) {
-      updateMealSource(saved.slug, sourceName, sourceUrl);
-      revalidatePath("/meals");
-      revalidatePath(`/meals/${saved.slug}`);
+      updateRecipeSource(saved.slug, sourceName, sourceUrl);
+      revalidatePath("/recipes");
+      revalidatePath(`/recipes/${saved.slug}`);
       return Response.json({ slug: saved.slug });
     }
     return Response.json(

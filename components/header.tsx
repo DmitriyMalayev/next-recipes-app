@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import logoImage from "@/assets/logo.png";
-import mealsImage from "@/assets/icons/meal.svg";
+import recipesImage from "@/assets/icons/recipe.svg";
 import shareImage from "@/assets/icons/share.svg";
 import communityImage from "@/assets/icons/community.svg";
 import NavLink from "./nav-link";
@@ -54,20 +54,20 @@ export default function Header() {
         <nav className="ml-auto max-[720px]:ml-0 max-[720px]:w-full">
           <ul className="m-0 flex list-none flex-wrap items-center justify-end gap-1 p-0 max-[720px]:justify-center">
             <li>
-              <NavLink href="/meals">
+              <NavLink href="/recipes">
                 <Image
-                  src={mealsImage.src}
+                  src={recipesImage.src}
                   alt=""
                   width={28}
                   height={28}
                   loading="eager"
                   className={navIconClassName}
                 />
-                Meals
+                Recipes
               </NavLink>
             </li>
             <li>
-              <NavLink href="/meals/create">
+              <NavLink href="/recipes/create">
                 <Image
                   src={shareImage.src}
                   alt=""
@@ -76,7 +76,7 @@ export default function Header() {
                   loading="eager"
                   className={navIconClassName}
                 />
-                Create Meal
+                Add a Recipe
               </NavLink>
             </li>
             <li>

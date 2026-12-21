@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 
-export default function ShareMealModal({
+export default function ShareRecipeModal({
   url,
   title,
 }: {

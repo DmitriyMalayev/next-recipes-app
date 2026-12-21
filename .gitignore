@@ -49,7 +49,7 @@ next-env.d.ts
 # npm pack
 *.tgz
 
-data/meals.db
+data/recipes.db
 notes/
 quokka-tests/ 
 .cursor/rules/grouped-block-comments.mdc

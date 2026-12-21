@@ -3,13 +3,13 @@
 import { randomUUID } from "node:crypto";
 import fs from "node:fs/promises";
 import path from "node:path";
-import { createMeal, root } from "@/lib/meals";
+import { createRecipe, root } from "@/lib/recipes";
 import slugify from "slugify";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
-import { validateMealFields } from "./validation";
+import { validateRecipeFields } from "./validation";
 import { fileTypeFromBuffer } from "file-type";
-import { mealFieldInput, tagsFromText } from "./meal-create-form-utils";
+import { recipeFieldInput, tagsFromText } from "./recipe-create-form-utils";
 
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 const ALLOWED_IMAGE_EXTENSIONS = new Set(["jpg", "png", "gif", "webp"]);
@@ -30,13 +30,13 @@ function invalidField(message: string, field: string | null) {
   } as const;
 }
 
-export async function createMealAction(formData: FormData) {
+export async function createRecipeAction(formData: FormData) {
 
   const image = formData.get("image");
   const tagsString = String(formData.get("tags") ?? "");
 
-  const fields = validateMealFields(
-    mealFieldInput(formData, tagsFromText(tagsString)),
+  const fields = validateRecipeFields(
+    recipeFieldInput(formData, tagsFromText(tagsString)),
   );
 
   if (!fields.ok) {
@@ -90,7 +90,7 @@ export async function createMealAction(formData: FormData) {
     );
     const imageUrl = `/uploads/${fileName}`;
 
-    createMeal({
+    createRecipe({
       slug,
       title,
       summary,
@@ -106,7 +106,7 @@ export async function createMealAction(formData: FormData) {
     });
   } catch (error) {
 
-    console.error("Failed to create meal", error);
+    console.error("Failed to create recipe", error);
     if (wroteFile) {
       await fs
         .unlink(`${uploadDir}${path.sep}${fileName}`)
@@ -126,8 +126,8 @@ export async function createMealAction(formData: FormData) {
     return invalidField(FIELD_MESSAGES.default, null);
   }
 
-  revalidatePath("/meals");
-  redirect("/meals");
+  revalidatePath("/recipes");
+  redirect("/recipes");
 }
 
 function isDatabaseBusy(error: unknown): boolean {

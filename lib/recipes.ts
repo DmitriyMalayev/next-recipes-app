@@ -22,10 +22,10 @@ const uploadsPath = path.join(root, "public", "uploads");
 const dataDir = path.join(root, "data");
 
 fs.mkdirSync(dataDir, { recursive: true });
-const db = sql(path.join(dataDir, "meals.db"));
+const db = sql(path.join(dataDir, "recipes.db"));
 db.prepare(
   `
-  CREATE TABLE IF NOT EXISTS meals (
+  CREATE TABLE IF NOT EXISTS recipes (
     slug TEXT PRIMARY KEY,
     title TEXT NOT NULL,
     image TEXT NOT NULL,
@@ -49,16 +49,16 @@ ensureSpoonacularColumn();
 removeStoredSpoonacularText();
 sweepOrphanedUploads();
 
-const getAllMeals = db.prepare("SELECT * FROM meals");
-const getMealBySlug = db.prepare("SELECT * FROM meals WHERE slug = ?");
-const getMealBySpoonacularIdStmt = db.prepare(
-  "SELECT * FROM meals WHERE spoonacular_id = ?",
+const getAllRecipes = db.prepare("SELECT * FROM recipes");
+const getRecipeBySlug = db.prepare("SELECT * FROM recipes WHERE slug = ?");
+const getRecipeBySpoonacularIdStmt = db.prepare(
+  "SELECT * FROM recipes WHERE spoonacular_id = ?",
 );
-const insertMeal = db.prepare(
-  "INSERT INTO meals (slug, title, image, summary, instructions, creator, creator_email, tags, ingredients, source_name, source_url, spoonacular_id) VALUES (@slug, @title, @image, @summary, @instructions, @creator, @creator_email, @tags, @ingredients, @source_name, @source_url, @spoonacular_id)",
+const insertRecipe = db.prepare(
+  "INSERT INTO recipes (slug, title, image, summary, instructions, creator, creator_email, tags, ingredients, source_name, source_url, spoonacular_id) VALUES (@slug, @title, @image, @summary, @instructions, @creator, @creator_email, @tags, @ingredients, @source_name, @source_url, @spoonacular_id)",
 );
 
-export type Meal = {
+export type Recipe = {
   slug: string;
   title: string;
   image: string;
@@ -75,15 +75,15 @@ export type Meal = {
   updated_at: string;
 };
 
-export function getMeals(): Meal[] {
-  return getAllMeals.all() as Meal[];
+export function getRecipes(): Recipe[] {
+  return getAllRecipes.all() as Recipe[];
 }
-export function getMealDetails(slug: string): Meal | undefined {
-  return getMealBySlug.get(slug) as Meal | undefined;
+export function getRecipeDetails(slug: string): Recipe | undefined {
+  return getRecipeBySlug.get(slug) as Recipe | undefined;
 }
 
-export function getMealBySpoonacularId(id: number): Meal | undefined {
-  return getMealBySpoonacularIdStmt.get(id) as Meal | undefined;
+export function getRecipeBySpoonacularId(id: number): Recipe | undefined {
+  return getRecipeBySpoonacularIdStmt.get(id) as Recipe | undefined;
 }
 function uniqueSlug(base: string) {
   if (!base) {
@@ -91,7 +91,7 @@ function uniqueSlug(base: string) {
   }
   let slug = base;
   let suffix = 2;
-  while (getMealDetails(slug)) {
+  while (getRecipeDetails(slug)) {
     if (suffix > 100) {
       return null;
     }
@@ -100,16 +100,16 @@ function uniqueSlug(base: string) {
   }
   return slug;
 }
-export function createMeal(
-  meal: Omit<Meal, "created_at" | "updated_at">,
+export function createRecipe(
+  recipe: Omit<Recipe, "created_at" | "updated_at">,
 ): string {
   db.exec("BEGIN IMMEDIATE");
   try {
-    const slug = uniqueSlug(meal.slug);
+    const slug = uniqueSlug(recipe.slug);
     if (!slug) {
       throw new Error("Could not allocate a slug");
     }
-    insertMeal.run({ ...meal, slug });
+    insertRecipe.run({ ...recipe, slug });
     db.exec("COMMIT");
     return slug;
   } catch (error) {
@@ -117,64 +117,64 @@ export function createMeal(
     throw error;
   }
 }
-const updateMealSourceStmt = db.prepare(
-  "UPDATE meals SET source_name = ?, source_url = ? WHERE slug = ?",
+const updateRecipeSourceStmt = db.prepare(
+  "UPDATE recipes SET source_name = ?, source_url = ? WHERE slug = ?",
 );
 
-export function updateMealSource(
+export function updateRecipeSource(
   slug: string,
   sourceName: string,
   sourceUrl: string | null,
 ): void {
-  updateMealSourceStmt.run(sourceName, sourceUrl, slug);
+  updateRecipeSourceStmt.run(sourceName, sourceUrl, slug);
 }
-export const requireMeal = cache(function requireMeal(slug: string): Meal {
-  const meal = getMealDetails(slug);
-  if (!meal) notFound();
-  return meal;
+export const requireRecipe = cache(function requireRecipe(slug: string): Recipe {
+  const recipe = getRecipeDetails(slug);
+  if (!recipe) notFound();
+  return recipe;
 });
-export function getMealMetadata(slug: string): Promise<Metadata> {
-  const meal = requireMeal(slug);
+export function getRecipeMetadata(slug: string): Promise<Metadata> {
+  const recipe = requireRecipe(slug);
 
   const description =
-    meal.spoonacular_id == null
-      ? meal.summary
+    recipe.spoonacular_id == null
+      ? recipe.summary
       : "Saved recipe. The details load from Spoonacular when you open it.";
-  return Promise.resolve({ title: meal.title, description });
+  return Promise.resolve({ title: recipe.title, description });
 }
 
 function ensureSpoonacularColumn() {
-  const columns = db.prepare("PRAGMA table_info(meals)").all() as {
+  const columns = db.prepare("PRAGMA table_info(recipes)").all() as {
     name: string;
   }[];
   if (!columns.some((column) => column.name === "spoonacular_id")) {
-    db.exec("ALTER TABLE meals ADD COLUMN spoonacular_id INTEGER");
+    db.exec("ALTER TABLE recipes ADD COLUMN spoonacular_id INTEGER");
   }
   if (!columns.some((column) => column.name === "source_name")) {
-    db.exec("ALTER TABLE meals ADD COLUMN source_name TEXT");
+    db.exec("ALTER TABLE recipes ADD COLUMN source_name TEXT");
   }
   if (!columns.some((column) => column.name === "source_url")) {
-    db.exec("ALTER TABLE meals ADD COLUMN source_url TEXT");
+    db.exec("ALTER TABLE recipes ADD COLUMN source_url TEXT");
   }
   db.exec(
-    "CREATE UNIQUE INDEX IF NOT EXISTS meals_spoonacular_id ON meals (spoonacular_id) WHERE spoonacular_id IS NOT NULL",
+    "CREATE UNIQUE INDEX IF NOT EXISTS recipes_spoonacular_id ON recipes (spoonacular_id) WHERE spoonacular_id IS NOT NULL",
   );
 }
 
 function removeStoredSpoonacularText() {
   const copies = db
     .prepare(
-      "SELECT image FROM meals WHERE creator = 'Spoonacular' AND creator_email = 'saved@example.com' AND spoonacular_id IS NULL",
+      "SELECT image FROM recipes WHERE creator = 'Spoonacular' AND creator_email = 'saved@example.com' AND spoonacular_id IS NULL",
     )
     .all() as { image: string }[];
   for (const copy of copies) {
     deleteUploadedImage(copy.image);
   }
   db.prepare(
-    "DELETE FROM meals WHERE creator = 'Spoonacular' AND creator_email = 'saved@example.com' AND spoonacular_id IS NULL",
+    "DELETE FROM recipes WHERE creator = 'Spoonacular' AND creator_email = 'saved@example.com' AND spoonacular_id IS NULL",
   ).run();
   db.prepare(
-    `UPDATE meals
+    `UPDATE recipes
      SET summary = '', instructions = '', ingredients = '', tags = ''
      WHERE spoonacular_id IS NOT NULL
        AND (summary <> '' OR instructions <> '' OR ingredients <> '' OR tags <> '')`,
@@ -187,7 +187,7 @@ function sweepOrphanedUploads() {
   const referenced = Array.from(
     new Set(
       db
-        .prepare("SELECT image FROM meals WHERE image LIKE '/uploads/%'")
+        .prepare("SELECT image FROM recipes WHERE image LIKE '/uploads/%'")
         .all() as { image: string }[],
     ).values(),
   ).map((row) => row.image);

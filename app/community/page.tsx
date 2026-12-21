@@ -2,7 +2,7 @@ import Image from "next/image";
 import type { Metadata } from "next";
 import Link from "next/link";
 
-import mealIcon from "@/assets/icons/meal.svg";
+import recipeIcon from "@/assets/icons/recipe.svg";
 
 export const metadata: Metadata = {
   title: "Community",
@@ -13,10 +13,10 @@ import eventsIcon from "@/assets/icons/events.svg";
 
 const perks = [
   {
-    icon: mealIcon,
-    alt: "A delicious meal",
+    icon: recipeIcon,
+    alt: "A recipe",
     text: "Share and discover food from all over the world",
-    href: "/meals",
+    href: "/recipes",
   },
   {
     icon: communityIcon,

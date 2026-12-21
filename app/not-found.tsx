@@ -14,14 +14,14 @@ export default function NotFound() {
       </h1>
       <p className="mb-8 text-[1.15rem] leading-[1.6] text-[#ddd6cb]">
         This page is missing, or the recipe may have been removed. Head back to
-        the meals list or the homepage to keep cooking.
+        the recipes list or the homepage to keep cooking.
       </p>
       <div className="flex flex-wrap items-center justify-center gap-3">
         <Link
-          href="/meals"
+          href="/recipes"
           className="inline-block rounded-full bg-[#f9572a] px-5 py-2.5 font-semibold text-[#ffc905] no-underline transition hover:bg-[#fd4715] hover:text-white focus-visible:text-white"
         >
-          Browse meals
+          Browse recipes
         </Link>
         <Link
           href="/"

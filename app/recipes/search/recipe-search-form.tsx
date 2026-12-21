@@ -15,7 +15,7 @@ const labelClassName = "block text-sm font-semibold text-[#cfa69b]";
 const fieldClassName =
   "mt-2 w-full rounded-lg border border-[#4a3b32] bg-[#1c1614] px-4 py-3 text-base text-[#ddd6cb] outline-none transition placeholder:text-[#8d746b] focus:border-[#ffc905] focus:ring-2 focus:ring-[#ffc905]/30";
 
-export default function MealSearchForm() {
+export default function RecipeSearchForm() {
   const [q, setQ] = useState("pasta");
   const [diet, setDiet] = useState("");
   const [cuisine, setCuisine] = useState("");
@@ -69,7 +69,7 @@ export default function MealSearchForm() {
           Find a recipe
         </h1>
         <p className="m-0 text-[1.05rem] leading-relaxed text-[#ddd6cb]">
-          Search Spoonacular, then save a recipe to your meals.
+          Search Spoonacular, then save a recipe.
         </p>
       </header>
       <form
@@ -173,10 +173,10 @@ export default function MealSearchForm() {
       {savedSlug ? (
         <p role="status" className="mx-auto mt-6 max-w-2xl text-center">
           <Link
-            href={`/meals/${savedSlug}`}
+            href={`/recipes/${savedSlug}`}
             className="font-semibold text-[#ffc905] underline"
           >
-            Saved as /meals/{savedSlug}
+            Saved as /recipes/{savedSlug}
           </Link>
         </p>
       ) : null}
@@ -193,7 +193,7 @@ export default function MealSearchForm() {
                   alt="recipe image"
                   width={120}
                   height={120}
-                  className="h-[120px] w-[120px] shrink-0 rounded object-cover"
+                  className="h-30 w-30 shrink-0 rounded object-cover"
                 />
               ) : null}
               <div className="min-w-0 flex-1">

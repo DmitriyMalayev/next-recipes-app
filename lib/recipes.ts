@@ -128,7 +128,9 @@ export function updateRecipeSource(
 ): void {
   updateRecipeSourceStmt.run(sourceName, sourceUrl, slug);
 }
-export const requireRecipe = cache(function requireRecipe(slug: string): Recipe {
+export const requireRecipe = cache(function requireRecipe(
+  slug: string,
+): Recipe {
   const recipe = getRecipeDetails(slug);
   if (!recipe) notFound();
   return recipe;

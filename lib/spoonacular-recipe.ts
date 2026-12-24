@@ -2,11 +2,23 @@ import { connection } from "next/server";
 
 const HOUR_MS = 60 * 60 * 1000;
 
+type SpoonacularInformation = {
+  summary?: unknown;
+  instructions?: unknown;
+  extendedIngredients?: { original?: string }[];
+  analyzedInstructions?: { steps?: { step?: string }[] }[];
+  diets?: unknown[];
+  sourceName?: unknown;
+  sourceUrl?: unknown;
+};
+
 export type SpoonacularRecipeText = {
   summary: string;
   ingredients: string[];
   instructions: string;
   tags: string[];
+  sourceName: string;
+  sourceUrl: string | null;
 };
 
 type CacheEntry = {
@@ -16,19 +28,13 @@ type CacheEntry = {
 
 const recipeTextCache = new Map<number, CacheEntry>();
 
-type SpoonacularInformation = {
-  summary?: unknown;
-  instructions?: unknown;
-  extendedIngredients?: { original?: string }[];
-  analyzedInstructions?: { steps?: { step?: string }[] }[];
-  diets?: unknown[];
-};
-
 export const emptySpoonacularRecipeText: SpoonacularRecipeText = {
   summary: "",
   ingredients: [],
   instructions: "",
   tags: [],
+  sourceName: "",
+  sourceUrl: null,
 };
 
 export type SpoonacularRecipeFetch =
@@ -62,6 +68,18 @@ export async function fetchSpoonacularRecipe(
   }
   return { kind: "response", response };
 }
+function sourceNameFrom(value: unknown) {
+  return typeof value === "string" ? value : "";
+}
+function sourceUrlFrom(value: unknown) {
+  if (typeof value !== "string") {
+    return null;
+  }
+  if (value.startsWith("http://") || value.startsWith("https://")) {
+    return value;
+  }
+  return null;
+}
 
 export function recipeTextFromBody(
   id: number,
@@ -73,6 +91,8 @@ export function recipeTextFromBody(
     ingredients: ingredientLines(recipe.extendedIngredients),
     instructions: instructionText(recipe),
     tags: dietTags(recipe.diets),
+    sourceName: sourceNameFrom(recipe.sourceName),
+    sourceUrl: sourceUrlFrom(recipe.sourceUrl),
   };
   recipeTextCache.set(id, { expiresAt: Date.now() + HOUR_MS, value });
   return value;

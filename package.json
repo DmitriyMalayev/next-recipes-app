@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "seed": "node scripts/initdb.js"
+    "seed": "node --env-file=.env scripts/initdb.js"
   },
   "dependencies": {
     "better-sqlite3": "^12.11.1",

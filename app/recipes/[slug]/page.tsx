@@ -61,7 +61,11 @@ function localRecipeText(recipe: Recipe): RecipeText {
   };
 }
 
-async function RecipeDetails({ params }: { params: Promise<{ slug: string }> }) {
+async function RecipeDetails({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}) {
   const { slug } = await params;
 
   const recipe = requireRecipe(slug);
@@ -69,15 +73,32 @@ async function RecipeDetails({ params }: { params: Promise<{ slug: string }> }) 
   let detailsError = false;
 
   if (recipe.spoonacular_id == null) {
+    /*
+      This means the user has added the recipe manually.
+    */
     text = localRecipeText(recipe);
   } else {
     try {
+      /*
+        This row is a Spoonacular recipe. It may have been saved from search
+        or inserted by the seed script.
+      */
       const loaded = await fetchSpoonacularRecipe(recipe.spoonacular_id);
       if (loaded == null) {
+        /*
+          A missing API key or a failed Spoonacular response returns null.
+          This is not a cache hit.
+        */
         text = emptySpoonacularRecipeText;
       } else if (loaded.kind === "cached") {
+        /*
+          This means the recipe is cached.
+        */
         text = loaded.text;
       } else {
+        /*
+          This means the recipe is not cached.
+        */
         text = recipeTextFromBody(
           recipe.spoonacular_id,
           await loaded.response.json(),
@@ -210,7 +231,10 @@ async function RecipeDetails({ params }: { params: Promise<{ slug: string }> }) 
           </svg>
           Back to Recipes
         </Link>
-        <ShareRecipeModal url={`/recipes/${recipe.slug}`} title={recipe.title} />
+        <ShareRecipeModal
+          url={`/recipes/${recipe.slug}`}
+          title={recipe.title}
+        />
       </div>
     </main>
   );

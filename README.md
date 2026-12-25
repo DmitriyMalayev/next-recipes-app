@@ -285,7 +285,7 @@ Each Spoonacular id can appear once. Many typed recipes can leave that id empty.
 | `scripts/initdb.js` | Seed script behind `npm run seed` |
 | `data/recipes.db` | Local SQLite database |
 | `public/uploads/` | Photos from recipes you post |
-| `public/food-images/commercial-free/` | Sample and slideshow photos |
+| `public/food-images/commercial-free/` | Local fallback photos for the home slideshow |
 | `.env.example` | Placeholder for `SPOONACULAR_API_KEY` |
 
 ## Local data

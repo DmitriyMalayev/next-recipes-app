@@ -1,6 +1,8 @@
 import ImageSlideshow from "@/components/image-slideshow";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { getRecipes } from "@/lib/recipes";
+import manifest from "@/public/food-images/commercial-free/manifest.json";
 
 export const metadata: Metadata = {
   title: "World Table",
@@ -26,11 +28,25 @@ const steps = [
 ];
 
 export default function Home() {
+  const recipeImages = getRecipes()
+    .filter((recipe) => recipe.image.length > 0)
+    .map((recipe) => ({
+      src: recipe.image,
+      alt: recipe.title,
+      file: recipe.slug,
+    }));
+  const localImages = manifest.images.map((image) => ({
+    src: `/food-images/commercial-free/${image.file}`,
+    alt: image.alt,
+    file: image.file,
+  }));
+
+  const slideShowImages = recipeImages.length > 0 ? recipeImages : localImages;
   return (
     <main className="mx-auto my-0 w-full max-w-6xl px-6 text-center">
       <section className="flex flex-col items-center gap-10 py-12 md:flex-row md:gap-16 md:py-16">
         <div className="w-full md:w-1/2">
-          <ImageSlideshow />
+          <ImageSlideshow images={slideShowImages} />
         </div>
         <div className="w-full text-center md:w-1/2 md:text-left">
           <h1 className="mb-4 font-display text-4xl leading-tight font-bold text-white">

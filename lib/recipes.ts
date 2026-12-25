@@ -220,3 +220,6 @@ function deleteUploadedImage(image: string) {
     force: true,
   });
 }
+export function getRecipeCount(): number {
+  return db.prepare("SELECT COUNT(*) FROM recipes").pluck().get() as number;
+}

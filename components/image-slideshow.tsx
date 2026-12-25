@@ -2,13 +2,12 @@
 
 import { useEffect, useState } from "react";
 import Image from "next/image";
-import manifest from "@/public/food-images/commercial-free/manifest.json";
 
-const images = manifest.images.map((image) => ({
-  src: `/food-images/commercial-free/${image.file}`,
-  alt: image.alt,
-  file: image.file,
-}));
+type Image = {
+  src: string;
+  alt: string;
+  file: string;
+};
 
 const slideClassName =
   "absolute inset-0 h-full w-full object-cover transition-all duration-500 ease-in-out";
@@ -25,7 +24,7 @@ function neighboringIndexes(currentIndex: number, count: number) {
   return [...new Set([previousIndex, currentIndex, nextIndex])];
 }
 
-export default function ImageSlideshow() {
+export default function ImageSlideshow({ images }: { images: Image[] }) {
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
 
@@ -39,7 +38,7 @@ export default function ImageSlideshow() {
     }, 5000);
 
     return () => clearInterval(interval);
-  }, [isPaused, currentImageIndex]);
+  }, [isPaused, currentImageIndex, images.length]);
 
   function showPrevious() {
     setCurrentImageIndex((prevIndex) =>

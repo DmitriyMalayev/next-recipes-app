@@ -1,7 +1,7 @@
 const { mkdirSync } = require("fs");
 const path = require("path");
 const sql = require("better-sqlite3");
-
+const { slugify } = require("../lib/slugify.ts");
 const dataDir = path.join(__dirname, "..", "data");
 mkdirSync(dataDir, { recursive: true });
 const db = sql(path.join(dataDir, "recipes.db"));
@@ -122,7 +122,7 @@ async function initData() {
     try {
       db.exec("BEGIN IMMEDIATE");
       for (const recipe of recipes) {
-        const slug = uniqueSlug(recipe.title);
+        const slug = uniqueSlug(slugify(recipe.title));
         if (!slug) {
           continue;
         }

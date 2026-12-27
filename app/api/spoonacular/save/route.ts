@@ -1,7 +1,7 @@
 import { revalidatePath } from "next/cache";
 import { unstable_rethrow } from "next/navigation";
 import { type NextRequest } from "next/server";
-import slugify from "slugify";
+import { slugify } from "@/lib/slugify";
 import {
   createRecipe,
   getRecipeBySpoonacularId,
@@ -17,7 +17,7 @@ export async function POST(request: NextRequest) {
   if (!id || !title || !image) {
     return Response.json({ message: "Missing recipe" }, { status: 400 });
   }
-  const slug = slugify(title, { lower: true, strict: true });
+  const slug = slugify(title);
   if (!slug) {
     return Response.json({ message: "Recipe has no title" }, { status: 400 });
   }
@@ -47,7 +47,6 @@ export async function POST(request: NextRequest) {
       spoonacular_id: id,
       source_name: sourceName,
       source_url: sourceUrl,
-      
     });
     revalidatePath("/recipes");
     revalidatePath(`/recipes/${savedSlug}`);

@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "seed": "node --env-file=.env scripts/initdb.js"
+    "seed": "tsx --env-file=.env scripts/initdb.js"
   },
   "dependencies": {
     "better-sqlite3": "^12.11.1",
@@ -28,6 +28,7 @@
     "eslint": "^9",
     "eslint-config-next": "16.4.6",
     "tailwindcss": "^4",
+    "tsx": "^4.23.16",
     "typescript": "^5"
   },
   "allowScripts": {

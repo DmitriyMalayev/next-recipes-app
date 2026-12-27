@@ -4,7 +4,7 @@ import { randomUUID } from "node:crypto";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { createRecipe, root } from "@/lib/recipes";
-import slugify from "slugify";
+import { slugify } from "@/lib/slugify";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { validateRecipeFields } from "./validation";
@@ -31,7 +31,6 @@ function invalidField(message: string, field: string | null) {
 }
 
 export async function createRecipeAction(formData: FormData) {
-
   const image = formData.get("image");
   const tagsString = String(formData.get("tags") ?? "");
 
@@ -61,7 +60,6 @@ export async function createRecipeAction(formData: FormData) {
   let wroteFile = false;
 
   try {
-
     if (!(image instanceof File)) {
       return invalidField(FIELD_MESSAGES.image, "image");
     }
@@ -76,7 +74,8 @@ export async function createRecipeAction(formData: FormData) {
       return invalidField(FIELD_MESSAGES.image, "image");
     }
 
-    const slug = slugify(title, { lower: true, strict: true });
+    const slug = slugify(title);
+
     if (!slug) {
       return invalidField(FIELD_MESSAGES.title, "title" as const);
     }
@@ -105,7 +104,6 @@ export async function createRecipeAction(formData: FormData) {
       source_url: null,
     });
   } catch (error) {
-
     console.error("Failed to create recipe", error);
     if (wroteFile) {
       await fs

@@ -49,7 +49,6 @@ ensureSpoonacularColumn();
 removeStoredSpoonacularText();
 sweepOrphanedUploads();
 
-const getAllRecipes = db.prepare("SELECT * FROM recipes");
 const getRecipeBySlug = db.prepare("SELECT * FROM recipes WHERE slug = ?");
 const getRecipeBySpoonacularIdStmt = db.prepare(
   "SELECT * FROM recipes WHERE spoonacular_id = ?",
@@ -222,4 +221,17 @@ function deleteUploadedImage(image: string) {
 }
 export function getRecipeCount(): number {
   return db.prepare("SELECT COUNT(*) FROM recipes").pluck().get() as number;
+}
+const getAllRecipes = db.prepare(
+  "SELECT * FROM recipes ORDER BY created_at ASC, slug ASC",
+);
+const getRecipesPage = db.prepare(
+  "SELECT * FROM recipes ORDER BY created_at ASC, slug ASC LIMIT ? OFFSET ?",
+);
+
+export function getRecipes(limit?: number, offset = 0): Recipe[] {
+  if (limit == null) {
+    return getAllRecipes.all() as Recipe[];
+  }
+  return getRecipesPage.all(limit, offset) as Recipe[];
 }

@@ -96,7 +96,11 @@ export function getRecipes(limit?: number, offset = 0): Recipe[] {
   if (limit == null) {
     return getAllRecipes.all() as Recipe[];
   }
-  return getRecipesPage.all(limit, offset) as Recipe[];
+  if (!Number.isInteger(limit) || limit <= 0) {
+    return [];
+  }
+  const safeOffset = Number.isInteger(offset) && offset >= 0 ? offset : 0;
+  return getRecipesPage.all(limit, safeOffset) as Recipe[];
 }
 
 export function getRecipeBySpoonacularId(id: number): Recipe | undefined {

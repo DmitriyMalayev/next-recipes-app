@@ -6,6 +6,7 @@ import { Suspense } from "react";
 import { getRecipes, Recipe, getRecipeCount } from "@/lib/recipes";
 import { getSpoonacularRecipeText } from "@/lib/spoonacular-recipe";
 import PageSelector from "./page-selector";
+import { countTotalPages, parsePage, parsePerPage } from "./pagination";
 
 export const metadata: Metadata = {
   title: "Recipes",
@@ -87,7 +88,10 @@ function RecipeCard({ recipe }: { recipe: Recipe }) {
 export default function RecipesPage({
   searchParams,
 }: {
-  searchParams: Promise<{ page: string; perPage?: string }>;
+  searchParams: Promise<{
+    page?: string | string[];
+    perPage?: string | string[];
+  }>;
 }) {
   return (
     <main className="mx-auto w-full max-w-6xl px-6 pb-20">
@@ -121,19 +125,22 @@ export default function RecipesPage({
     </main>
   );
 }
+
 async function RecipeList({
   searchParams,
 }: {
-  searchParams: Promise<{ page: string; perPage?: string }>;
+  searchParams: Promise<{
+    page?: string | string[];
+    perPage?: string | string[];
+  }>;
 }) {
   const { page, perPage } = await searchParams;
   const recipeCount = getRecipeCount();
-  const currentPage = Math.max(1, parseInt(page || "1") || 1);
-  const offSet = (currentPage - 1) * parseInt(perPage || "48");
-
-  const recipes = getRecipes(parseInt(perPage || "48"), offSet);
-  const currentPerPage = parseInt(perPage || "48");
-  const totalPages = Math.ceil(recipeCount / currentPerPage);
+  const currentPerPage = parsePerPage(perPage);
+  const totalPages = countTotalPages(recipeCount, currentPerPage);
+  const currentPage = parsePage(page, totalPages);
+  const offSet = (currentPage - 1) * currentPerPage;
+  const recipes = getRecipes(currentPerPage, offSet);
   return (
     <>
       <ul className="m-0 grid list-none grid-cols-1 gap-8 p-0 sm:grid-cols-2 lg:grid-cols-3">

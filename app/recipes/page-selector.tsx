@@ -1,7 +1,9 @@
 "use client";
 
-const PER_PAGE_OPTIONS = [6, 12, 24, 48, 96];
 import { useRouter } from "next/navigation";
+
+import { PER_PAGE_OPTIONS } from "./pagination";
+
 export default function PageSelector({
   currentPerPage,
 }: {
@@ -9,9 +11,11 @@ export default function PageSelector({
 }) {
   const router = useRouter();
   return (
-    <div className="flex items-center gap-2 text-sm text-[#ddd6cb]">
+    <label className="flex items-center gap-2 text-sm text-[#ddd6cb]">
+      <span>Per page</span>
       <select
         value={currentPerPage}
+        aria-label="Recipes per page"
         onChange={(event) => {
           const nextPerPage = event.target.value;
           router.push(`/recipes?page=1&perPage=${nextPerPage}`);
@@ -24,6 +28,6 @@ export default function PageSelector({
           </option>
         ))}
       </select>
-    </div>
+    </label>
   );
 }

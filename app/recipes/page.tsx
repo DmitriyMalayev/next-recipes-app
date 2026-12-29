@@ -3,8 +3,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 
-import { getRecipes, Recipe } from "@/lib/recipes";
+import { getRecipes, Recipe, getRecipeCount } from "@/lib/recipes";
 import { getSpoonacularRecipeText } from "@/lib/spoonacular-recipe";
+import PageSelector from "./page-selector";
 
 export const metadata: Metadata = {
   title: "Recipes",
@@ -83,9 +84,11 @@ function RecipeCard({ recipe }: { recipe: Recipe }) {
   );
 }
 
-export default function RecipesPage() {
-  const recipes = getRecipes();
-
+export default function RecipesPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ page: string; perPage?: string }>;
+}) {
   return (
     <main className="mx-auto w-full max-w-6xl px-6 pb-20">
       <header className="mx-auto max-w-3xl pt-16 pb-12 text-center">
@@ -111,24 +114,105 @@ export default function RecipesPage() {
           </Link>
         </div>
       </header>
-      {recipes.length === 0 ? (
-        <div className="mx-auto max-w-2xl rounded-lg bg-linear-to-r from-[#2c1e19] to-[#25200f] px-6 py-10 text-center text-[#ddd6cb] shadow-[0_0_12px_rgba(0,0,0,0.3)]">
-          <h2 className="mb-3 font-display text-2xl font-bold text-white">
-            No recipes yet
-          </h2>
-          <p className="m-0 text-[1.05rem] leading-relaxed">
-            Add a recipe of your own, or find one and save it here.
-          </p>
-        </div>
-      ) : (
-        <ul className="m-0 grid list-none grid-cols-1 gap-8 p-0 sm:grid-cols-2 lg:grid-cols-3">
-          {recipes.map((recipe) => (
+
+      <Suspense fallback={<p>Loading recipes...</p>}>
+        <RecipeList searchParams={searchParams} />
+      </Suspense>
+    </main>
+  );
+}
+async function RecipeList({
+  searchParams,
+}: {
+  searchParams: Promise<{ page: string; perPage?: string }>;
+}) {
+  const { page, perPage } = await searchParams;
+  const recipeCount = getRecipeCount();
+  const currentPage = Math.max(1, parseInt(page || "1") || 1);
+  const offSet = (currentPage - 1) * parseInt(perPage || "48");
+
+  const recipes = getRecipes(parseInt(perPage || "48"), offSet);
+  const currentPerPage = parseInt(perPage || "48");
+  const totalPages = Math.ceil(recipeCount / currentPerPage);
+  return (
+    <>
+      <ul className="m-0 grid list-none grid-cols-1 gap-8 p-0 sm:grid-cols-2 lg:grid-cols-3">
+        {recipes.length === 0 ? (
+          <li className="flex">
+            <p>No recipes found</p>
+          </li>
+        ) : (
+          recipes.map((recipe) => (
             <li key={recipe.slug} className="flex">
               <RecipeCard recipe={recipe} />
             </li>
-          ))}
-        </ul>
-      )}
-    </main>
+          ))
+        )}
+      </ul>
+      <nav
+        aria-label="Recipe pages"
+        className="mt-12 border-t border-[#3a2c26] pt-8"
+      >
+        <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-3">
+          {currentPage <= 1 ? (
+            <span
+              aria-disabled="true"
+              aria-label="Previous page"
+              className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[#3a2c26] bg-[#241c19] text-xl leading-none text-[#6f625b]"
+            >
+              ‹
+            </span>
+          ) : (
+            <Link
+              href={`/recipes?page=${Math.max(1, currentPage - 1)}&perPage=${currentPerPage}`}
+              aria-label="Previous page"
+              className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[#4a3b32] bg-[#1c1614] text-xl leading-none text-[#ddd6cb] no-underline transition hover:border-[#ff9b05] hover:bg-[#ff9b05]/10 hover:text-[#ffc905]"
+            >
+              ‹
+            </Link>
+          )}
+          <div className="flex flex-wrap items-center justify-center gap-2">
+            {Array.from({ length: totalPages }, (_, index) => {
+              const pageNumber = index + 1;
+              const isCurrent = pageNumber === currentPage;
+              return (
+                <Link
+                  key={pageNumber}
+                  href={`/recipes?page=${pageNumber}&perPage=${currentPerPage}`}
+                  aria-current={isCurrent ? "page" : undefined}
+                  className={
+                    isCurrent
+                      ? "inline-flex h-10 min-w-10 items-center justify-center rounded-full bg-[#ff9b05] px-3 text-sm font-bold tracking-wide text-[#1c1614] no-underline"
+                      : "inline-flex h-10 min-w-10 items-center justify-center rounded-full border border-[#4a3b32] bg-[#1c1614] px-3 text-sm font-semibold tracking-wide text-[#b7aaa0] no-underline transition hover:border-[#ff9b05] hover:bg-[#ff9b05]/10 hover:text-[#ffc905]"
+                  }
+                >
+                  {pageNumber}
+                </Link>
+              );
+            })}
+          </div>
+          {currentPage >= totalPages ? (
+            <span
+              aria-disabled="true"
+              aria-label="Next page"
+              className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[#3a2c26] bg-[#241c19] text-xl leading-none text-[#6f625b]"
+            >
+              ›
+            </span>
+          ) : (
+            <Link
+              href={`/recipes?page=${Math.min(totalPages, currentPage + 1)}&perPage=${currentPerPage}`}
+              aria-label="Next page"
+              className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[#4a3b32] bg-[#1c1614] text-xl leading-none text-[#ddd6cb] no-underline transition hover:border-[#ff9b05] hover:bg-[#ff9b05]/10 hover:text-[#ffc905]"
+            >
+              ›
+            </Link>
+          )}
+          <div className="ml-1 sm:ml-3">
+            <PageSelector currentPerPage={currentPerPage} />
+          </div>
+        </div>
+      </nav>
+    </>
   );
 }

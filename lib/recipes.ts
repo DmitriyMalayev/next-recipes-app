@@ -57,6 +57,16 @@ const insertRecipe = db.prepare(
   "INSERT INTO recipes (slug, title, image, summary, instructions, creator, creator_email, tags, ingredients, source_name, source_url, spoonacular_id) VALUES (@slug, @title, @image, @summary, @instructions, @creator, @creator_email, @tags, @ingredients, @source_name, @source_url, @spoonacular_id)",
 );
 
+const getAllRecipes = db.prepare(
+  "SELECT * FROM recipes ORDER BY created_at ASC, slug ASC",
+);
+const getRecipesPage = db.prepare(
+  "SELECT * FROM recipes ORDER BY created_at ASC, slug ASC LIMIT ? OFFSET ?",
+);
+const updateRecipeSourceStmt = db.prepare(
+  "UPDATE recipes SET source_name = ?, source_url = ? WHERE slug = ?",
+);
+
 export type Recipe = {
   slug: string;
   title: string;
@@ -74,11 +84,19 @@ export type Recipe = {
   updated_at: string;
 };
 
-export function getRecipes(): Recipe[] {
-  return getAllRecipes.all() as Recipe[];
-}
 export function getRecipeDetails(slug: string): Recipe | undefined {
   return getRecipeBySlug.get(slug) as Recipe | undefined;
+}
+
+export function getRecipeCount(): number {
+  return db.prepare("SELECT COUNT(*) FROM recipes").pluck().get() as number;
+}
+
+export function getRecipes(limit?: number, offset = 0): Recipe[] {
+  if (limit == null) {
+    return getAllRecipes.all() as Recipe[];
+  }
+  return getRecipesPage.all(limit, offset) as Recipe[];
 }
 
 export function getRecipeBySpoonacularId(id: number): Recipe | undefined {
@@ -116,9 +134,6 @@ export function createRecipe(
     throw error;
   }
 }
-const updateRecipeSourceStmt = db.prepare(
-  "UPDATE recipes SET source_name = ?, source_url = ? WHERE slug = ?",
-);
 
 export function updateRecipeSource(
   slug: string,
@@ -218,20 +233,4 @@ function deleteUploadedImage(image: string) {
   fs.rmSync(path.join(root, "public", "uploads", fileName), {
     force: true,
   });
-}
-export function getRecipeCount(): number {
-  return db.prepare("SELECT COUNT(*) FROM recipes").pluck().get() as number;
-}
-const getAllRecipes = db.prepare(
-  "SELECT * FROM recipes ORDER BY created_at ASC, slug ASC",
-);
-const getRecipesPage = db.prepare(
-  "SELECT * FROM recipes ORDER BY created_at ASC, slug ASC LIMIT ? OFFSET ?",
-);
-
-export function getRecipes(limit?: number, offset = 0): Recipe[] {
-  if (limit == null) {
-    return getAllRecipes.all() as Recipe[];
-  }
-  return getRecipesPage.all(limit, offset) as Recipe[];
 }

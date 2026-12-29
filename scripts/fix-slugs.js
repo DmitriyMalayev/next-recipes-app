@@ -1,7 +1,8 @@
-const path = require("path");
-const sql = require("better-sqlite3");
-const { slugify } = require("../lib/slugify.ts");
-
+import path from "node:path";
+import sql from "better-sqlite3";
+import { fileURLToPath } from "node:url";
+import { slugify } from "../lib/slugify.ts";
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const db = sql(path.join(__dirname, "..", "data", "recipes.db"));
 db.pragma("busy_timeout = 5000");
 

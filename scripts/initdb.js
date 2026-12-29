@@ -1,7 +1,10 @@
-const { mkdirSync } = require("fs");
-const path = require("path");
-const sql = require("better-sqlite3");
-const { slugify } = require("../lib/slugify.ts");
+import { mkdirSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import sql from "better-sqlite3";
+import { slugify } from "../lib/slugify.ts";
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const dataDir = path.join(__dirname, "..", "data");
 mkdirSync(dataDir, { recursive: true });
 const db = sql(path.join(dataDir, "recipes.db"));

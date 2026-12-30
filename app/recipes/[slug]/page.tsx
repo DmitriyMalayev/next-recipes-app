@@ -73,32 +73,15 @@ async function RecipeDetails({
   let detailsError = false;
 
   if (recipe.spoonacular_id == null) {
-    /*
-      This means the user has added the recipe manually.
-    */
     text = localRecipeText(recipe);
   } else {
     try {
-      /*
-        This row is a Spoonacular recipe. It may have been saved from search
-        or inserted by the seed script.
-      */
       const loaded = await fetchSpoonacularRecipe(recipe.spoonacular_id);
       if (loaded == null) {
-        /*
-          A missing API key or a failed Spoonacular response returns null.
-          This is not a cache hit.
-        */
         text = emptySpoonacularRecipeText;
       } else if (loaded.kind === "cached") {
-        /*
-          This means the recipe is cached.
-        */
         text = loaded.text;
       } else {
-        /*
-          This means the recipe is not cached.
-        */
         text = recipeTextFromBody(
           recipe.spoonacular_id,
           await loaded.response.json(),

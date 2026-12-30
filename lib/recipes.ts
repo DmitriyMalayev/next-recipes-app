@@ -46,7 +46,6 @@ db.prepare(
 
 db.pragma("busy_timeout = 5000");
 ensureSpoonacularColumn();
-removeStoredSpoonacularText();
 sweepOrphanedUploads();
 
 const getRecipeBySlug = db.prepare("SELECT * FROM recipes WHERE slug = ?");
@@ -164,42 +163,11 @@ export function getRecipeMetadata(slug: string): Promise<Metadata> {
 }
 
 function ensureSpoonacularColumn() {
-  const columns = db.prepare("PRAGMA table_info(recipes)").all() as {
-    name: string;
-  }[];
-  if (!columns.some((column) => column.name === "spoonacular_id")) {
-    db.exec("ALTER TABLE recipes ADD COLUMN spoonacular_id INTEGER");
-  }
-  if (!columns.some((column) => column.name === "source_name")) {
-    db.exec("ALTER TABLE recipes ADD COLUMN source_name TEXT");
-  }
-  if (!columns.some((column) => column.name === "source_url")) {
-    db.exec("ALTER TABLE recipes ADD COLUMN source_url TEXT");
-  }
   db.exec(
     "CREATE UNIQUE INDEX IF NOT EXISTS recipes_spoonacular_id ON recipes (spoonacular_id) WHERE spoonacular_id IS NOT NULL",
   );
 }
 
-function removeStoredSpoonacularText() {
-  const copies = db
-    .prepare(
-      "SELECT image FROM recipes WHERE creator = 'Spoonacular' AND creator_email = 'saved@example.com' AND spoonacular_id IS NULL",
-    )
-    .all() as { image: string }[];
-  for (const copy of copies) {
-    deleteUploadedImage(copy.image);
-  }
-  db.prepare(
-    "DELETE FROM recipes WHERE creator = 'Spoonacular' AND creator_email = 'saved@example.com' AND spoonacular_id IS NULL",
-  ).run();
-  db.prepare(
-    `UPDATE recipes
-     SET summary = '', instructions = '', ingredients = '', tags = ''
-     WHERE spoonacular_id IS NOT NULL
-       AND (summary <> '' OR instructions <> '' OR ingredients <> '' OR tags <> '')`,
-  ).run();
-}
 function sweepOrphanedUploads() {
   if (!fs.existsSync(uploadsPath)) {
     return;
@@ -224,17 +192,4 @@ function sweepOrphanedUploads() {
     }
     fs.rmSync(path.join(uploadsPath, name));
   }
-}
-function deleteUploadedImage(image: string) {
-  const prefix = "/uploads/";
-  if (!image.startsWith(prefix)) {
-    return;
-  }
-  const fileName = path.basename(image);
-  if (fileName !== image.slice(prefix.length)) {
-    return;
-  }
-  fs.rmSync(path.join(root, "public", "uploads", fileName), {
-    force: true,
-  });
 }

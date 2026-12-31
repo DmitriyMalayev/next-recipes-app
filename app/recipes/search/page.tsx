@@ -8,5 +8,17 @@ export const metadata: Metadata = {
 };
 
 export default function FindRecipePage() {
-  return <RecipeSearchForm />;
+  return (
+    <main className="mx-auto w-full max-w-6xl px-6 pb-20">
+      <header className="mx-auto max-w-2xl pt-12 pb-8 text-center">
+        <h1 className="mb-3 font-display text-4xl leading-tight font-bold text-white">
+          Find a recipe
+        </h1>
+        <p className="m-0 text-[1.05rem] leading-relaxed text-[#ddd6cb]">
+          Search Spoonacular, then save a recipe.
+        </p>
+      </header>
+      <RecipeSearchForm />
+    </main>
+  );
 }

@@ -1,7 +1,9 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
-import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { useState, type ReactNode } from "react";
 
 type RecipeHit = {
   id: number;
@@ -47,9 +49,11 @@ async function readFailureMessage(
 }
 
 export default function RecipeSearchForm({
-  className = "w-full",
+  className = "mb-8 w-full",
+  children,
 }: {
   className?: string;
+  children?: ReactNode;
 }) {
   const [q, setQ] = useState("");
   const [diet, setDiet] = useState("");
@@ -61,17 +65,24 @@ export default function RecipeSearchForm({
   const [hasSearched, setHasSearched] = useState(false);
   const [isSearching, setIsSearching] = useState(false);
   const [savingId, setSavingId] = useState<number | null>(null);
+  const [savedSlugs, setSavedSlugs] = useState<Record<number, string>>({});
+  const router = useRouter();
+  const showingSearch =
+    isSearching || hasSearched || recipes.length > 0 || Boolean(message);
 
   async function handleSearchClick() {
+    const query = q.trim();
+    if (query.length === 0 || isSearching || savingId !== null) {
+      return;
+    }
     setMessage(null);
     setSavedSlug(null);
     setRecipes([]);
     setHasSearched(false);
     setIsSearching(true);
-    const query = q.trim();
     const params = new URLSearchParams({ q: query });
-    if (diet) params.set("diet", diet);
-    if (cuisine) params.set("cuisine", cuisine);
+    if (diet) params.set("diet", diet.trim());
+    if (cuisine) params.set("cuisine", cuisine.trim());
     if (maxReadyTime) params.set("maxReadyTime", maxReadyTime);
     try {
       const response = await fetch("/api/spoonacular/search?" + params);
@@ -94,8 +105,7 @@ export default function RecipeSearchForm({
   }
 
   async function handleSaveClick(recipe: RecipeHit) {
-    if (savingId !== recipe.id) return;
-    setMessage(null);
+    if (savingId !== null || isSearching) return null;
     setSavingId(recipe.id);
 
     try {
@@ -114,20 +124,48 @@ export default function RecipeSearchForm({
         setMessage(
           await readFailureMessage(response, SAVE_MESSAGES, SAVE_FALLBACK),
         );
-        return;
+        return null;
       }
       const data = await response.json();
-      setSavedSlug(typeof data.slug === "string" ? data.slug : null);
+      const slug = typeof data.slug === "string" ? data.slug : null;
+      setMessage(null);
+      setSavedSlug(slug);
+      if (slug) {
+        setSavedSlugs((current) => ({ ...current, [recipe.id]: slug }));
+      }
+      router.refresh();
+      return slug;
     } catch {
       setMessage(SAVE_FALLBACK);
+      return null;
     } finally {
       setSavingId(null);
     }
   }
 
+  async function handleViewClick(recipe: RecipeHit) {
+    const existingSlug = savedSlugs[recipe.id];
+    if (existingSlug) {
+      router.push(`/recipes/${existingSlug}`);
+      return;
+    }
+    const slug = await handleSaveClick(recipe);
+    if (slug) {
+      router.push(`/recipes/${slug}`);
+    }
+  }
+
+  function handleShowAllRecipes() {
+    setRecipes([]);
+    setHasSearched(false);
+    setMessage(null);
+    setSavedSlug(null);
+  }
+
   return (
     <div className={className}>
       <form
+        aria-label="Search recipes"
         className="flex w-full flex-wrap items-end gap-3 rounded-lg bg-linear-to-r from-[#2c1e19] to-[#25200f] p-4 text-[#ddd6cb] shadow-[0_0_12px_rgba(0,0,0,0.3)]"
         onSubmit={(event) => {
           event.preventDefault();
@@ -201,14 +239,19 @@ export default function RecipeSearchForm({
             value={maxReadyTime}
             type="number"
             className={fieldClassName}
-            onChange={(event) => setMaxReadyTime(event.target.value)}
+            onChange={(event) => {
+              const value = event.target.value;
+              if (value === "" || /^\d+$/.test(value)) {
+                setMaxReadyTime(value);
+              }
+            }}
           />
         </div>
         <div className="shrink-0">
           <button
             type="submit"
             className="rounded-full bg-linear-to-r from-[#f9572a] to-[#ff9b05] px-6 py-3 font-bold text-white transition hover:from-[#fd4715] hover:to-[#f9b241] hover:shadow-[0_0_16px_rgba(242,100,18,0.55)] disabled:opacity-50"
-            disabled={q.trim().length === 0 || isSearching}
+            disabled={q.trim().length === 0 || isSearching || savingId !== null}
           >
             {isSearching ? "Searching..." : "Search"}
           </button>
@@ -232,36 +275,78 @@ export default function RecipeSearchForm({
           </Link>
         </p>
       ) : null}
-      {recipes.length > 0 ? (
-        <ul className="mt-8 grid w-full list-none grid-cols-1 gap-4 p-0 md:grid-cols-2">
-          {recipes.map((recipe) => (
-            <li
-              key={recipe.id}
-              className="flex items-center gap-4 rounded-lg bg-linear-to-r from-[#2c1e19] to-[#25200f] p-4 text-[#ddd6cb] shadow-[0_0_12px_rgba(0,0,0,0.3)]"
-            >
-              {recipe.image ? (
-                <img
-                  src={recipe.image}
-                  alt="recipe image"
-                  width={120}
-                  height={120}
-                  className="h-30 w-30 shrink-0 rounded object-cover"
-                />
-              ) : null}
-              <div className="min-w-0 flex-1">
-                <p className="m-0 font-display text-xl leading-7 font-bold text-white">
-                  {recipe.title}
-                </p>
-                <button
-                  type="button"
-                  className="mt-3 rounded-full bg-[#f9572a] px-5 py-2.5 font-semibold text-[#ffc905] transition hover:bg-[#fd4715] hover:text-white focus-visible:text-white"
-                  onClick={() => void handleSaveClick(recipe)}
-                >
-                  {savingId === recipe.id ? "Saving..." : "Save"}
-                </button>
-              </div>
-            </li>
-          ))}
+      {isSearching ? (
+        <p
+          role="status"
+          className="mt-8 w-full rounded-lg bg-linear-to-r from-[#2c1e19] to-[#25200f] px-6 py-8 text-center text-[1.05rem] leading-relaxed text-[#ddd6cb] shadow-[0_0_12px_rgba(0,0,0,0.3)]"
+        >
+          Searching Spoonacular...
+        </p>
+      ) : recipes.length > 0 ? (
+        <ul className="mt-8 grid w-full list-none grid-cols-1 gap-8 p-0 sm:grid-cols-2 lg:grid-cols-3">
+          {recipes.map((recipe) => {
+            const savedSlugForRecipe = savedSlugs[recipe.id];
+            return (
+              <li key={recipe.id} className="flex">
+                <article className="flex h-full w-full flex-col overflow-hidden rounded bg-linear-to-r from-[#2c1e19] to-[#25200f] text-[#ddd6cb] shadow-[0_0_12px_rgba(0,0,0,0.3)]">
+                  <header>
+                    <div className="relative aspect-video">
+                      {recipe.image ? (
+                        <Image
+                          src={recipe.image}
+                          alt={recipe.title}
+                          fill
+                          sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+                          className="object-cover"
+                        />
+                      ) : null}
+                    </div>
+                    <div className="px-4 pt-2">
+                      <div className="h-16">
+                        <h2 className="m-0 line-clamp-2 font-display text-2xl leading-8 font-bold text-white">
+                          {recipe.title}
+                        </h2>
+                      </div>
+                      <p className="m-0 text-xs text-[#cfa69b] italic">
+                        by {recipe.sourceName || "Spoonacular"}
+                      </p>
+                    </div>
+                  </header>
+                  <div className="mt-auto flex flex-wrap items-center justify-end gap-3 p-4">
+                    <button
+                      type="button"
+                      className="rounded-full bg-[#f9572a] px-5 py-2.5 font-semibold text-[#ffc905] transition hover:bg-[#fd4715] hover:text-white focus-visible:text-white disabled:opacity-50"
+                      disabled={savingId !== null}
+                      onClick={() => void handleSaveClick(recipe)}
+                    >
+                      {savingId === recipe.id
+                        ? "Saving..."
+                        : savedSlugForRecipe
+                          ? "Saved"
+                          : "Save"}
+                    </button>
+                    {savedSlugForRecipe ? (
+                      <Link
+                        href={`/recipes/${savedSlugForRecipe}`}
+                        className="inline-block rounded-lg bg-linear-to-r from-[#f9572a] to-[#ff9b05] px-4 py-2 font-bold text-white no-underline transition hover:from-[#fd4715] hover:to-[#f9b241] hover:shadow-[0_0_12px_rgba(242,100,18,0.8)]"
+                      >
+                        View Recipe
+                      </Link>
+                    ) : (
+                      <button
+                        type="button"
+                        className="inline-block rounded-lg bg-linear-to-r from-[#f9572a] to-[#ff9b05] px-4 py-2 font-bold text-white transition hover:from-[#fd4715] hover:to-[#f9b241] hover:shadow-[0_0_12px_rgba(242,100,18,0.8)] disabled:opacity-50"
+                        disabled={savingId !== null}
+                        onClick={() => void handleViewClick(recipe)}
+                      >
+                        {savingId === recipe.id ? "Saving..." : "View Recipe"}
+                      </button>
+                    )}
+                  </div>
+                </article>
+              </li>
+            );
+          })}
         </ul>
       ) : hasSearched && !message ? (
         <p
@@ -272,6 +357,18 @@ export default function RecipeSearchForm({
           or time.
         </p>
       ) : null}
+      {showingSearch && children ? (
+        <p className="mt-8 w-full text-center">
+          <button
+            type="button"
+            className="font-semibold text-[#ffc905] underline"
+            onClick={handleShowAllRecipes}
+          >
+            Show all recipes
+          </button>
+        </p>
+      ) : null}
+      {showingSearch ? null : <div className="mt-8">{children}</div>}
     </div>
   );
 }

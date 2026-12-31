@@ -113,11 +113,11 @@ export default function RecipesPage({
           </Link>
         </div>
       </header>
-      <RecipeSearchForm />
-
-      <Suspense fallback={<p>Loading recipes...</p>}>
-        <RecipeList searchParams={searchParams} />
-      </Suspense>
+      <RecipeSearchForm>
+        <Suspense fallback={<p>Loading recipes...</p>}>
+          <RecipeList searchParams={searchParams} />
+        </Suspense>
+      </RecipeSearchForm>
     </main>
   );
 }

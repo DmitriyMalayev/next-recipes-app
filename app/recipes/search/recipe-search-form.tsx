@@ -46,8 +46,12 @@ async function readFailureMessage(
   return fallback;
 }
 
-export default function RecipeSearchForm() {
-  const [q, setQ] = useState("pasta");
+export default function RecipeSearchForm({
+  className = "w-full",
+}: {
+  className?: string;
+}) {
+  const [q, setQ] = useState("");
   const [diet, setDiet] = useState("");
   const [cuisine, setCuisine] = useState("");
   const [maxReadyTime, setMaxReadyTime] = useState("");
@@ -55,17 +59,24 @@ export default function RecipeSearchForm() {
   const [message, setMessage] = useState<string | null>(null);
   const [savedSlug, setSavedSlug] = useState<string | null>(null);
   const [hasSearched, setHasSearched] = useState(false);
+  const [isSearching, setIsSearching] = useState(false);
+  const [savingId, setSavingId] = useState<number | null>(null);
 
   async function handleSearchClick() {
     setMessage(null);
     setSavedSlug(null);
-    const params = new URLSearchParams({ q });
+    setRecipes([]);
+    setHasSearched(false);
+    setIsSearching(true);
+    const query = q.trim();
+    const params = new URLSearchParams({ q: query });
     if (diet) params.set("diet", diet);
     if (cuisine) params.set("cuisine", cuisine);
     if (maxReadyTime) params.set("maxReadyTime", maxReadyTime);
     try {
       const response = await fetch("/api/spoonacular/search?" + params);
       if (!response.ok) {
+        setRecipes([]);
         setMessage(
           await readFailureMessage(response, SEARCH_MESSAGES, SEARCH_FALLBACK),
         );
@@ -75,12 +86,18 @@ export default function RecipeSearchForm() {
       setRecipes(Array.isArray(data.results) ? data.results : []);
       setHasSearched(true);
     } catch {
+      setRecipes([]);
       setMessage(SEARCH_FALLBACK);
+    } finally {
+      setIsSearching(false);
     }
   }
 
   async function handleSaveClick(recipe: RecipeHit) {
+    if (savingId !== recipe.id) return;
     setMessage(null);
+    setSavingId(recipe.id);
+
     try {
       const response = await fetch("/api/spoonacular/save", {
         method: "POST",
@@ -103,27 +120,21 @@ export default function RecipeSearchForm() {
       setSavedSlug(typeof data.slug === "string" ? data.slug : null);
     } catch {
       setMessage(SAVE_FALLBACK);
+    } finally {
+      setSavingId(null);
     }
   }
 
   return (
-    <main className="mx-auto w-full max-w-6xl px-6 pb-20">
-      <header className="mx-auto max-w-2xl pt-12 pb-8 text-center">
-        <h1 className="mb-3 font-display text-4xl leading-tight font-bold text-white">
-          Find a recipe
-        </h1>
-        <p className="m-0 text-[1.05rem] leading-relaxed text-[#ddd6cb]">
-          Search Spoonacular, then save a recipe.
-        </p>
-      </header>
+    <div className={className}>
       <form
-        className="mx-auto max-w-2xl space-y-6 rounded-lg bg-linear-to-r from-[#2c1e19] to-[#25200f] p-6 text-[#ddd6cb] shadow-[0_0_12px_rgba(0,0,0,0.3)] sm:p-8"
+        className="flex w-full flex-wrap items-end gap-3 rounded-lg bg-linear-to-r from-[#2c1e19] to-[#25200f] p-4 text-[#ddd6cb] shadow-[0_0_12px_rgba(0,0,0,0.3)]"
         onSubmit={(event) => {
           event.preventDefault();
           void handleSearchClick();
         }}
       >
-        <div>
+        <div className="min-w-48 flex-1">
           <label htmlFor="search" className={labelClassName}>
             Search
           </label>
@@ -135,87 +146,84 @@ export default function RecipeSearchForm() {
             onChange={(event) => setQ(event.target.value)}
           />
         </div>
-        <div className="grid gap-6 md:grid-cols-2">
-          <div>
-            <label htmlFor="diet" className={labelClassName}>
-              Diet
-            </label>
-            <select
-              id="diet"
-              value={diet}
-              className={fieldClassName}
-              onChange={(event) => setDiet(event.target.value)}
-            >
-              <option value="">Any</option>
-              <option value="gluten free">gluten free</option>
-              <option value="ketogenic">ketogenic</option>
-              <option value="vegetarian">vegetarian</option>
-              <option value="lacto-vegetarian">lacto-vegetarian</option>
-              <option value="ovo-vegetarian">ovo-vegetarian</option>
-              <option value="vegan">vegan</option>
-              <option value="pescetarian">pescetarian</option>
-              <option value="paleo">paleo</option>
-              <option value="primal">primal</option>
-              <option value="whole30">whole30</option>
-            </select>
-          </div>
-          <div>
-            <label htmlFor="cuisine" className={labelClassName}>
-              Cuisine
-            </label>
-            <select
-              id="cuisine"
-              value={cuisine}
-              className={fieldClassName}
-              onChange={(event) => setCuisine(event.target.value)}
-            >
-              <option value="">Any</option>
-              <option value="african">african</option>
-              <option value="american">american</option>
-              <option value="british">british</option>
-              <option value="cajun">cajun</option>
-              <option value="caribbean">caribbean</option>
-              <option value="chinese">chinese</option>
-              <option value="eastern european">eastern european</option>
-              <option value="european">european</option>
-              <option value="french">french</option>
-              <option value="german">german</option>
-            </select>
-          </div>
+        <div className="min-w-36 flex-1">
+          <label htmlFor="diet" className={labelClassName}>
+            Diet
+          </label>
+          <select
+            id="diet"
+            value={diet}
+            className={fieldClassName}
+            onChange={(event) => setDiet(event.target.value)}
+          >
+            <option value="">Any</option>
+            <option value="gluten free">gluten free</option>
+            <option value="ketogenic">ketogenic</option>
+            <option value="vegetarian">vegetarian</option>
+            <option value="lacto-vegetarian">lacto-vegetarian</option>
+            <option value="ovo-vegetarian">ovo-vegetarian</option>
+            <option value="vegan">vegan</option>
+            <option value="pescetarian">pescetarian</option>
+            <option value="paleo">paleo</option>
+            <option value="primal">primal</option>
+            <option value="whole30">whole30</option>
+          </select>
         </div>
-        <div className="grid gap-6 md:grid-cols-2">
-          <div>
-            <label htmlFor="maxReadyTime" className={labelClassName}>
-              Max minutes
-            </label>
-            <input
-              id="maxReadyTime"
-              value={maxReadyTime}
-              type="number"
-              className={fieldClassName}
-              onChange={(event) => setMaxReadyTime(event.target.value)}
-            />
-          </div>
+        <div className="min-w-36 flex-1">
+          <label htmlFor="cuisine" className={labelClassName}>
+            Cuisine
+          </label>
+          <select
+            id="cuisine"
+            value={cuisine}
+            className={fieldClassName}
+            onChange={(event) => setCuisine(event.target.value)}
+          >
+            <option value="">Any</option>
+            <option value="african">african</option>
+            <option value="american">american</option>
+            <option value="british">british</option>
+            <option value="cajun">cajun</option>
+            <option value="caribbean">caribbean</option>
+            <option value="chinese">chinese</option>
+            <option value="eastern european">eastern european</option>
+            <option value="european">european</option>
+            <option value="french">french</option>
+            <option value="german">german</option>
+          </select>
         </div>
-        <div className="flex justify-end border-t border-white/10 pt-6">
+        <div className="w-32 shrink-0">
+          <label htmlFor="maxReadyTime" className={labelClassName}>
+            Max minutes
+          </label>
+          <input
+            id="maxReadyTime"
+            value={maxReadyTime}
+            type="number"
+            className={fieldClassName}
+            onChange={(event) => setMaxReadyTime(event.target.value)}
+          />
+        </div>
+        <div className="shrink-0">
           <button
             type="submit"
-            className="rounded-full bg-linear-to-r from-[#f9572a] to-[#ff9b05] px-6 py-3 font-bold text-white transition hover:from-[#fd4715] hover:to-[#f9b241] hover:shadow-[0_0_16px_rgba(242,100,18,0.55)]"
+            className="rounded-full bg-linear-to-r from-[#f9572a] to-[#ff9b05] px-6 py-3 font-bold text-white transition hover:from-[#fd4715] hover:to-[#f9b241] hover:shadow-[0_0_16px_rgba(242,100,18,0.55)] disabled:opacity-50"
+            disabled={q.trim().length === 0 || isSearching}
           >
-            Submit
+            {isSearching ? "Searching..." : "Search"}
           </button>
         </div>
       </form>
       {message ? (
         <p
           role="status"
-          className="mx-auto mt-6 max-w-2xl rounded-lg border border-[#f9572a]/40 bg-[#f9572a]/10 px-4 py-3 text-sm text-[#ffb4a2]"
+          className="mt-6 w-full rounded-lg border border-[#f9572a]/40 bg-[#f9572a]/10 px-4 py-3 text-sm text-[#ffb4a2]"
         >
           {message}
         </p>
       ) : null}
       {savedSlug ? (
-        <p role="status" className="mx-auto mt-6 max-w-2xl text-center">
+        <p role="status" className="mt-6 w-full text-center">
           <Link
             href={`/recipes/${savedSlug}`}
             className="font-semibold text-[#ffc905] underline"
@@ -225,7 +233,7 @@ export default function RecipeSearchForm() {
         </p>
       ) : null}
       {recipes.length > 0 ? (
-        <ul className="mx-auto mt-8 max-w-2xl list-none space-y-4 p-0">
+        <ul className="mt-8 grid w-full list-none grid-cols-1 gap-4 p-0 md:grid-cols-2">
           {recipes.map((recipe) => (
             <li
               key={recipe.id}
@@ -249,7 +257,7 @@ export default function RecipeSearchForm() {
                   className="mt-3 rounded-full bg-[#f9572a] px-5 py-2.5 font-semibold text-[#ffc905] transition hover:bg-[#fd4715] hover:text-white focus-visible:text-white"
                   onClick={() => void handleSaveClick(recipe)}
                 >
-                  Save
+                  {savingId === recipe.id ? "Saving..." : "Save"}
                 </button>
               </div>
             </li>
@@ -258,12 +266,12 @@ export default function RecipeSearchForm() {
       ) : hasSearched && !message ? (
         <p
           role="status"
-          className="mx-auto mt-8 max-w-2xl rounded-lg bg-linear-to-r from-[#2c1e19] to-[#25200f] px-6 py-8 text-center text-[1.05rem] leading-relaxed text-[#ddd6cb] shadow-[0_0_12px_rgba(0,0,0,0.3)]"
+          className="mt-8 w-full rounded-lg bg-linear-to-r from-[#2c1e19] to-[#25200f] px-6 py-8 text-center text-[1.05rem] leading-relaxed text-[#ddd6cb] shadow-[0_0_12px_rgba(0,0,0,0.3)]"
         >
           No recipes matched that search. Try a different word, diet, cuisine,
           or time.
         </p>
       ) : null}
-    </main>
+    </div>
   );
 }

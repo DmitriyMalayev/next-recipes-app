@@ -7,6 +7,7 @@ import { getRecipes, Recipe, getRecipeCount } from "@/lib/recipes";
 import { getSpoonacularRecipeText } from "@/lib/spoonacular-recipe";
 import PageSelector from "./page-selector";
 import { countTotalPages, parsePage, parsePerPage } from "./pagination";
+import RecipeSearchForm from "./search/recipe-search-form";
 
 export const metadata: Metadata = {
   title: "Recipes",
@@ -110,14 +111,9 @@ export default function RecipesPage({
           >
             Add a Recipe
           </Link>
-          <Link
-            href="/recipes/search"
-            className="inline-block rounded-full bg-[#f9572a] px-5 py-2.5 font-semibold text-[#ffc905] no-underline transition hover:bg-[#fd4715] hover:text-white focus-visible:text-white"
-          >
-            Find a recipe
-          </Link>
         </div>
       </header>
+      <RecipeSearchForm />
 
       <Suspense fallback={<p>Loading recipes...</p>}>
         <RecipeList searchParams={searchParams} />

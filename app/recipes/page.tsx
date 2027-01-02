@@ -3,7 +3,12 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 
-import { getRecipes, Recipe, getRecipeCount } from "@/lib/recipes";
+import {
+  getRecipes,
+  Recipe,
+  getRecipeCount,
+  getSavedRecipeIdentifiers,
+} from "@/lib/recipes";
 import { getSpoonacularRecipeText } from "@/lib/spoonacular-recipe";
 import PageSelector from "./page-selector";
 import { countTotalPages, parsePage, parsePerPage } from "./pagination";
@@ -15,6 +20,8 @@ export const metadata: Metadata = {
 };
 
 const cardSummaryClassName = "m-0 line-clamp-3 h-18 leading-6";
+const cardActionClassName =
+  "inline-flex w-full items-center justify-center whitespace-nowrap rounded-lg px-2 py-2 text-sm font-bold no-underline transition sm:px-4 sm:text-base disabled:opacity-50";
 
 async function CardDescription({ recipe }: { recipe: Recipe }) {
   if (recipe.spoonacular_id == null) {
@@ -73,10 +80,17 @@ function RecipeCard({ recipe }: { recipe: Recipe }) {
         <Suspense fallback={<CardSummary summary="" />}>
           <CardDescription recipe={recipe} />
         </Suspense>
-        <div className="mt-auto p-4 text-right">
+        <div className="mt-auto grid grid-cols-2 items-stretch gap-3 p-4">
+          <button
+            type="button"
+            className={`${cardActionClassName} bg-[#f9572a] text-[#ffc905]`}
+            disabled
+          >
+            Already Saved
+          </button>
           <Link
             href={`/recipes/${recipe.slug}`}
-            className="inline-block rounded-lg bg-linear-to-r from-[#f9572a] to-[#ff9b05] px-4 py-2 font-bold text-white no-underline transition hover:from-[#fd4715] hover:to-[#f9b241] hover:shadow-[0_0_12px_rgba(242,100,18,0.8)]"
+            className={`${cardActionClassName} bg-linear-to-r from-[#f9572a] to-[#ff9b05] text-white hover:from-[#fd4715] hover:to-[#f9b241]`}
           >
             View Recipe
           </Link>
@@ -94,6 +108,8 @@ export default function RecipesPage({
     perPage?: string | string[];
   }>;
 }) {
+  const savedRecipeIdentifiers = getSavedRecipeIdentifiers();  
+
   return (
     <main className="mx-auto w-full max-w-6xl px-6 pb-20">
       <header className="mx-auto max-w-3xl pt-16 pb-12 text-center">
@@ -113,7 +129,8 @@ export default function RecipesPage({
           </Link>
         </div>
       </header>
-      <RecipeSearchForm>
+
+      <RecipeSearchForm savedRecipeIdentifiers={savedRecipeIdentifiers}>
         <Suspense fallback={<p>Loading recipes...</p>}>
           <RecipeList searchParams={searchParams} />
         </Suspense>
@@ -137,6 +154,7 @@ async function RecipeList({
   const currentPage = parsePage(page, totalPages);
   const offSet = (currentPage - 1) * currentPerPage;
   const recipes = getRecipes(currentPerPage, offSet);
+
   return (
     <>
       <ul className="m-0 grid list-none grid-cols-1 gap-8 p-0 sm:grid-cols-2 lg:grid-cols-3">

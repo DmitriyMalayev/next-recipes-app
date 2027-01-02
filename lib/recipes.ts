@@ -101,6 +101,15 @@ export function getRecipes(limit?: number, offset = 0): Recipe[] {
   const safeOffset = Number.isInteger(offset) && offset >= 0 ? offset : 0;
   return getRecipesPage.all(limit, safeOffset) as Recipe[];
 }
+export function getSavedRecipeIdentifiers(): {
+  spoonacular_id: number | null;
+  slug: string;
+}[] {
+  return db.prepare("SELECT spoonacular_id, slug FROM recipes").all() as {
+    spoonacular_id: number | null;
+    slug: string;
+  }[];
+}
 
 export function getRecipeBySpoonacularId(id: number): Recipe | undefined {
   return getRecipeBySpoonacularIdStmt.get(id) as Recipe | undefined;

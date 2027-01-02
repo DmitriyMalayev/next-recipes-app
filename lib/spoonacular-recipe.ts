@@ -68,6 +68,28 @@ export async function fetchSpoonacularRecipe(
   }
   return { kind: "response", response };
 }
+export function spoonacularImageUrl(value: string | null) {
+  if (!value || value.length > 500) {
+    return null;
+  }
+  let parsed: URL;
+  try {
+    parsed = new URL(value);
+  } catch {
+    return null;
+  }
+  if (
+    parsed.protocol !== "https:" ||
+    parsed.hostname !== "img.spoonacular.com" ||
+    parsed.username ||
+    parsed.password ||
+    parsed.pathname === "/"
+  ) {
+    return null;
+  }
+  return parsed.href;
+}
+
 function sourceNameFrom(value: unknown) {
   return typeof value === "string" ? value : "";
 }
